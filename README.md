@@ -1,6 +1,6 @@
 # Trip Doodle
 
-**Live site: https://trip-creater.pages.dev**
+**Live site: https://trip-creater.pages.dev** (update this link if Cloudflare gives a different address)
 
 A cute, hand-drawn trip planner. Search places, pin them on a real map, mark the must-go spots, add notes, and get a day-by-day itinerary with travel times. Each day can be viewed as an illustrated "scenic-area guide" map. The interface is available in English and Chinese (中文 / EN button in the header).
 
@@ -27,12 +27,14 @@ Everything runs on free public services: no API keys, no accounts, no credit car
 
 This is a static site with no build step.
 
-1. Put all files from this folder in the GitHub repository `TabbyMao/trip-creater`.
-2. Cloudflare Dashboard → **Workers & Pages** → **Create** → **Pages** → **Connect to Git** → choose `trip-creater`.
-3. Build settings: Framework preset **None**, Build command **empty**, Build output directory **`/`**.
-4. **Save and Deploy**. The site appears at `https://trip-creater.pages.dev` (Cloudflare adds a suffix if that name is taken; update the link at the top of this file if so). Every push to GitHub redeploys automatically.
+The site lives in `public/`. `wrangler.jsonc` tells Cloudflare to serve that folder as static assets.
 
-Local preview: run `python3 -m http.server` in this folder and open http://localhost:8000.
+- **Workers (current Cloudflare flow)**: Workers & Pages → Create → connect `TabbyMao/trip-creater` → leave Build command empty, Deploy command `npx wrangler deploy` → Deploy.
+- **Pages (legacy flow)**: Connect to Git → Framework preset **None**, Build command empty, Build output directory **`public`**.
+
+Every push to GitHub redeploys automatically.
+
+Local preview: run `python3 -m http.server -d public` and open http://localhost:8000.
 
 ## Free services used
 
@@ -49,12 +51,13 @@ Attribution is shown at the bottom right of the map. These public services are o
 ## Files
 
 ```
-index.html      page
-style.css       styles (fixed light theme, ignores system dark mode)
-js/util.js      helpers, hand-drawn lines, Web Mercator projection, translation helper
-js/i18n.js      English strings
-js/map.js       small map engine (tiles, pan, zoom, draggable pins)
-js/art.js       hand-drawn day map: Overpass data → illustration
-js/planner.js   routes (OSRM) and the itinerary algorithm
-js/app.js       interface and interactions
+wrangler.jsonc         Cloudflare config (serves public/ as static assets)
+public/index.html      page
+public/style.css       styles (fixed light theme, ignores system dark mode)
+public/js/util.js      helpers, hand-drawn lines, Web Mercator projection, translation helper
+public/js/i18n.js      English strings
+public/js/map.js       small map engine (tiles, pan, zoom, draggable pins)
+public/js/art.js       hand-drawn day map: Overpass data → illustration
+public/js/planner.js   routes (OSRM) and the itinerary algorithm
+public/js/app.js       interface and interactions
 ```
