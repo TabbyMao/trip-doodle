@@ -1,6 +1,6 @@
 # Trip Doodle
 
-**Live site: https://trip-creater.pages.dev** (update this link if Cloudflare gives a different address)
+**Live site: https://trip-creater.cailey-czhang.workers.dev**
 
 A cute, hand-drawn trip planner. Search places, pin them on a real map, mark the must-go spots, add notes, and get a day-by-day itinerary with travel times. Each day can be viewed as an illustrated "scenic-area guide" map. The interface is available in English and Chinese (中文 / EN button in the header).
 
