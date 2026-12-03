@@ -64,7 +64,7 @@ view.onOverlay = v => {
       pts = U.simplify(pts, .8); if (pts.length < 2) continue;
       const d = 'M' + pts.map(U.f2).join('L'), m = midOf(pts); if (m.len < 8) continue;
       h += `<path d="${d}" fill="none" stroke="#fffdf7" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/><path class="route" d="${d}" fill="none" stroke="${col}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="9 6"/><path d="M-6,-5L2,0L-6,5" transform="translate(${m.p[0].toFixed(1)},${m.p[1].toFixed(1)}) rotate(${m.a.toFixed(0)})" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
-      if (S.dayF === di && m.len > 90) { const s = `${lg.km.toFixed(1)}km · ${lg.min}${U.lang === 'en' ? 'min' : '分'}${lg.est || lg.transitEst ? '≈' : ''}`, w = U.tw(s, 12) + 14; labels += `<g transform="translate(${m.p[0].toFixed(1)},${(m.p[1] + 17).toFixed(1)})"><rect x="${-w / 2}" y="-10" width="${w}" height="20" rx="9" fill="#fffdf7" stroke="${col}" stroke-width="1.6"/><text text-anchor="middle" y="4.5" font-size="12" fill="#3b2f33" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif">${esc(s)}</text></g>`; }
+      if (S.dayF === di && m.len > 90) { const s = `${lg.km.toFixed(1)}km · ${lg.min}${U.lang === 'en' ? 'min' : '分'}${lg.est || lg.transitEst ? '≈' : ''}`, w = U.tw(s, 12) + 14; labels += `<g transform="translate(${m.p[0].toFixed(1)},${(m.p[1] + 17).toFixed(1)})"><rect x="${-w / 2}" y="-10" width="${w}" height="20" rx="9" fill="#fffdf7" stroke="${col}" stroke-width="1.6"/><text text-anchor="middle" y="4.5" font-size="12" fill="#3b2f33" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif" font-weight="700">${esc(s)}</text></g>`; }
     }
   });
   h += labels;
@@ -87,12 +87,12 @@ view.onOverlay = v => {
       pins += `<g class="pin" data-id="${esc(p.id)}" data-drag="${esc(p.id)}" opacity="${dim ? .35 : 1}" style="cursor:pointer"><ellipse cx="${x}" cy="${y + 1}" rx="9" ry="3.5" fill="#3b2f33" opacity=".22"/>` +
         (sel ? `<path d="${U.wcircle(x, y - 24, 21, p.id + 's', .1)}" fill="none" stroke="#ff6f9c" stroke-width="2.6"/>` : '') +
         `<path d="${U.pinPath(x, y, p.id)}" fill="${col}" stroke="${ring}" stroke-width="${di !== undefined ? 3 : 2}" stroke-linejoin="round"/>` +
-        (orderN[p.id] && S.dayF >= 0 ? `<text x="${x}" y="${y - 19}" text-anchor="middle" font-size="15" fill="#fff" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif">${orderN[p.id]}</text>` : `<path d="${U.GLYPH[p.cat] || U.GLYPH.other}" transform="translate(${x},${y - 24})" fill="${p.cat === 'sight' || p.cat === 'other' ? '#fff' : 'none'}" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`) +
+        (orderN[p.id] && S.dayF >= 0 ? `<text x="${x}" y="${y - 19}" text-anchor="middle" font-size="15" fill="#fff" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif" font-weight="700">${orderN[p.id]}</text>` : `<path d="${U.GLYPH[p.cat] || U.GLYPH.other}" transform="translate(${x},${y - 24})" fill="${p.cat === 'sight' || p.cat === 'other' ? '#fff' : 'none'}" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`) +
         (p.must ? `<path d="${U.STAR}" transform="translate(${x + 12},${y - 36}) scale(.85) rotate(12)" fill="#ffd166" stroke="#3b2f33" stroke-width="1.6" stroke-linejoin="round"/>` : '') +
         `<rect x="${x - 18}" y="${y - 44}" width="36" height="46" fill="transparent"/></g>`;
       if (dim) continue;
       const name = p.name.length > 16 ? p.name.slice(0, 15) + '…' : p.name, L = placeLabel(name, x, y, [[x + 17, y - 18, 'start'], [x - 17, y - 18, 'end'], [x, y + 18, 'middle']], 14);
-      if (L) txt += `<text x="${L.lx}" y="${L.ly}" text-anchor="${L.an}" font-size="14" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif" fill="#3b2f33" stroke="#fffdf7" stroke-width="4" paint-order="stroke" stroke-linejoin="round" pointer-events="none">${esc(name)}</text>`;
+      if (L) txt += `<text x="${L.lx}" y="${L.ly}" text-anchor="${L.an}" font-size="14" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif" font-weight="700" fill="#3b2f33" stroke="#fffdf7" stroke-width="4" paint-order="stroke" stroke-linejoin="round" pointer-events="none">${esc(name)}</text>`;
     }
   } else if (v.art) {
     const sc = Math.max(.75, Math.min(1.3, .95 * 2 ** ((v.z - v.art.zRef) * .5)));
@@ -103,7 +103,7 @@ view.onOverlay = v => {
     for (const { p, n, q } of list) {
       const [x, y] = q; if (x < -60 || x > W + 60 || y < -20 || y > H + 80) continue;
       pins += `<g class="lm" data-id="${esc(p.id)}" style="cursor:pointer" transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${sc.toFixed(2)})">${LANDMARK[p.cat] || LANDMARK.other}` +
-        (n ? `<circle cx="-22" cy="-38" r="11" fill="${col}" stroke="#3b2f33" stroke-width="1.8"/><text x="-22" y="-33" text-anchor="middle" font-size="14" fill="#fff" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif">${n}</text>` : '') +
+        (n ? `<circle cx="-22" cy="-38" r="11" fill="${col}" stroke="#3b2f33" stroke-width="1.8"/><text x="-22" y="-33" text-anchor="middle" font-size="14" fill="#fff" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif" font-weight="700">${n}</text>` : '') +
         (p.must ? `<path d="${U.STAR}" transform="translate(22,-40) scale(.9) rotate(12)" fill="#ffd166" stroke="#3b2f33" stroke-width="1.6" stroke-linejoin="round"/>` : '') +
         (S.sel === p.id ? `<path d="${U.wcircle(0, -16, 34, p.id + 'a', .1)}" fill="none" stroke="#ff6f9c" stroke-width="2.6"/>` : '') +
         `<rect x="-26" y="-44" width="52" height="48" fill="transparent"/></g>`;
@@ -112,16 +112,16 @@ view.onOverlay = v => {
     for (const { p, q } of list) {
       const [x, y] = q; const name = p.name.length > 14 ? p.name.slice(0, 13) + '…' : p.name;
       const L = placeLabel(name, x, y, [[x, y + 26, 'middle'], [x + 30, y - 12, 'start'], [x - 30, y - 12, 'end'], [x, y - 50 * sc, 'middle']], 14, true);
-      if (L) { const [bx, by, bx2, by2] = L.bb; txt += `<g pointer-events="none"><rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${(bx2 - bx).toFixed(1)}" height="${(by2 - by).toFixed(1)}" rx="10" fill="#fffdf7" stroke="#3b2f33" stroke-width="1.6"/><text x="${((bx + bx2) / 2).toFixed(1)}" y="${(by2 - 5.5).toFixed(1)}" text-anchor="middle" font-size="14" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif" fill="#3b2f33">${esc(name)}</text></g>`; }
+      if (L) { const [bx, by, bx2, by2] = L.bb; txt += `<g pointer-events="none"><rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${(bx2 - bx).toFixed(1)}" height="${(by2 - by).toFixed(1)}" rx="10" fill="#fffdf7" stroke="#3b2f33" stroke-width="1.6"/><text x="${((bx + bx2) / 2).toFixed(1)}" y="${(by2 - 5.5).toFixed(1)}" text-anchor="middle" font-size="14" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif" font-weight="700" fill="#3b2f33">${esc(name)}</text></g>`; }
     }
   }
   h += pins + txt;
   // compass + scale bar
   const cx = 36, cy = H - 84;
-  h += `<g transform="translate(${cx},${cy})" pointer-events="none"><path d="${U.wcircle(0, 0, 22, 'cmp', .08)}" fill="#fffdf7" stroke="#3b2f33" stroke-width="2"/><path d="M0,-17L4.5,0L0,17L-4.5,0Z" fill="#ffd166" stroke="#3b2f33" stroke-width="1.5" stroke-linejoin="round"/><path d="M0,-17L4.5,0H-4.5Z" fill="#ff6f9c" stroke="#3b2f33" stroke-width="1.5" stroke-linejoin="round"/><text y="-26" text-anchor="middle" font-size="13" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif" fill="#3b2f33" stroke="#fffdf7" stroke-width="3" paint-order="stroke">N</text></g>`;
+  h += `<g transform="translate(${cx},${cy})" pointer-events="none"><path d="${U.wcircle(0, 0, 22, 'cmp', .08)}" fill="#fffdf7" stroke="#3b2f33" stroke-width="2"/><path d="M0,-17L4.5,0L0,17L-4.5,0Z" fill="#ffd166" stroke="#3b2f33" stroke-width="1.5" stroke-linejoin="round"/><path d="M0,-17L4.5,0H-4.5Z" fill="#ff6f9c" stroke="#3b2f33" stroke-width="1.5" stroke-linejoin="round"/><text y="-26" text-anchor="middle" font-size="13" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif" font-weight="700" fill="#3b2f33" stroke="#fffdf7" stroke-width="3" paint-order="stroke">N</text></g>`;
   const mpp = 156543.03 * Math.cos(v.lat * Math.PI / 180) / 2 ** v.z, NICE = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000];
   const m = NICE.find(n => n / mpp >= 70) || 200000, sw = m / mpp, sx = 14, sy = H - 28;
-  h += `<g pointer-events="none"><rect x="${sx - 6}" y="${sy - 14}" width="${sw + 64}" height="26" rx="8" fill="#fffdf7" opacity=".85"/><path d="${U.wline([[sx, sy], [sx + sw, sy]], 'sc', .8, 14)}" stroke="#3b2f33" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M${sx},${sy - 5}v10M${sx + sw},${sy - 5}v10" stroke="#3b2f33" stroke-width="2" stroke-linecap="round"/><text x="${sx + sw + 8}" y="${sy + 5}" font-size="13" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif" fill="#3b2f33">${m < 1000 ? m + ' m' : m / 1000 + ' km'}</text></g>`;
+  h += `<g pointer-events="none"><rect x="${sx - 6}" y="${sy - 14}" width="${sw + 64}" height="26" rx="8" fill="#fffdf7" opacity=".85"/><path d="${U.wline([[sx, sy], [sx + sw, sy]], 'sc', .8, 14)}" stroke="#3b2f33" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M${sx},${sy - 5}v10M${sx + sw},${sy - 5}v10" stroke="#3b2f33" stroke-width="2" stroke-linecap="round"/><text x="${sx + sw + 8}" y="${sy + 5}" font-size="13" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif" font-weight="700" fill="#3b2f33">${m < 1000 ? m + ' m' : m / 1000 + ' km'}</text></g>`;
   return h;
 };
 view.onView = () => placePop();
