@@ -78,10 +78,79 @@ const ART = {
     return out;
   },
 
-  build(view, b, data, seed) {
+  zref(view, b) {
     const W = view.W || 800, H = view.H || 600;
     const fitZ = Math.log2(Math.min((W - 80) / Math.max(1e-9, U.wx(b.e, 0) - U.wx(b.w, 0)), (H - 80) / Math.max(1e-9, U.wy(b.s, 0) - U.wy(b.n, 0))));
-    const zRef = Math.max(10, Math.min(18, Math.round(fitZ)));
+    return Math.max(10, Math.min(18, Math.round(fitZ)));
+  },
+
+  /* Satellite → cartoon: load Esri imagery for the bbox one zoom level finer, average it down,
+     classify each pixel (water / greenery / roofs / pavement / sand), smooth the regions,
+     paint them in the pastel palette and ink the region borders. Returns a blob URL or null. */
+  async satBase(b, zRef) {
+    const zt = Math.min(19, zRef + 1), k = 2 ** (zt - zRef);
+    const ox = U.wx(b.w, zt), oy = U.wy(b.n, zt), BW = Math.ceil(U.wx(b.e, zt) - ox), BH = Math.ceil(U.wy(b.s, zt) - oy);
+    if (BW * BH > 9e6) return null;
+    const big = document.createElement('canvas'); big.width = BW; big.height = BH;
+    const bx = big.getContext('2d');
+    const tx0 = Math.floor(ox / 256), tx1 = Math.floor((ox + BW) / 256), ty0 = Math.floor(oy / 256), ty1 = Math.floor((oy + BH) / 256);
+    const jobs = [];
+    for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) jobs.push(new Promise(res => {
+      const im = new Image(); im.crossOrigin = 'anonymous'; const to = setTimeout(() => res(false), 20000);
+      im.onload = () => { clearTimeout(to); bx.drawImage(im, tx * 256 - ox, ty * 256 - oy); res(true); };
+      im.onerror = () => { clearTimeout(to); res(false); };
+      im.src = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${zt}/${ty}/${tx}`;
+    }));
+    const ok = (await Promise.all(jobs)).filter(Boolean).length;
+    if (ok < jobs.length * .6) return null;
+    const W = Math.ceil(BW / k), H = Math.ceil(BH / k);
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const cx = cv.getContext('2d', { willReadFrequently: true }); cx.imageSmoothingQuality = 'high'; cx.drawImage(big, 0, 0, W, H);
+    let img; try { img = cx.getImageData(0, 0, W, H); } catch (e) { return null; }
+    const d = img.data, n = W * H, cls = new Uint8Array(n);
+    // 0 water 1 grass 2 trees 3 roof-bright 4 sand 5 dark-paved 6 mid-paved 7 light-paved
+    for (let i = 0, j = 0; i < n; i++, j += 4) {
+      const r = d[j], g = d[j + 1], bl = d[j + 2], l = .3 * r + .59 * g + .11 * bl;
+      let c;
+      if ((bl > r + 14 && bl >= g - 4 && l < 118) || (l < 48 && bl >= r + 2 && bl >= g - 8)) c = 0;
+      else if (g > r + 4 && g > bl + 1) c = l < 72 ? 2 : 1;
+      else if (l > 178) c = 3;
+      else if (r > g && g > bl && r - bl > 38 && l > 115) c = 4;
+      else c = l < 92 ? 5 : l < 138 ? 6 : 7;
+      cls[i] = c;
+    }
+    // majority smoothing, twice
+    const tmp = new Uint8Array(n), cnt = new Uint8Array(8);
+    for (let pass = 0; pass < 2; pass++) {
+      const src = pass ? tmp : cls, dst = pass ? cls : tmp;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        cnt.fill(0);
+        for (let dy = -1; dy <= 1; dy++) { const yy = Math.min(H - 1, Math.max(0, y + dy)); for (let dx = -1; dx <= 1; dx++) { const xx = Math.min(W - 1, Math.max(0, x + dx)); cnt[src[yy * W + xx]]++; } }
+        let best = src[y * W + x], bc = cnt[best]; for (let c = 0; c < 8; c++) if (cnt[c] > bc) { bc = cnt[c]; best = c; }
+        dst[y * W + x] = best;
+      }
+    }
+    const PAL = [[166, 220, 242], [198, 232, 161], [150, 205, 120], [252, 246, 234], [247, 230, 181], [214, 201, 186], [233, 222, 204], [245, 237, 224]];
+    const EDGE = [[110, 186, 226], [150, 200, 115], [104, 168, 92], [196, 176, 160], [222, 196, 130], [176, 160, 144], [196, 182, 164], [206, 192, 172]];
+    const hard = (a, c) => a !== c && !((a >= 5 && c >= 5) || (a === 1 && c === 2) || (a === 2 && c === 1));
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x, c = cls[i], j = i * 4;
+      const e = (x + 1 < W && hard(c, cls[i + 1])) || (y + 1 < H && hard(c, cls[i + W])) || (x > 0 && hard(c, cls[i - 1])) || (y > 0 && hard(c, cls[i - W]));
+      const col = e ? EDGE[c] : PAL[c];
+      // keep a little of the real texture so it reads like a painting, not flat fills
+      const l = .3 * d[j] + .59 * d[j + 1] + .11 * d[j + 2], t = e ? 0 : (l - 120) * .08;
+      d[j] = Math.max(0, Math.min(255, col[0] + t)); d[j + 1] = Math.max(0, Math.min(255, col[1] + t)); d[j + 2] = Math.max(0, Math.min(255, col[2] + t)); d[j + 3] = 255;
+    }
+    cx.putImageData(img, 0, 0);
+    const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+    if (!blob) return null;
+    if (this._lastUrl) URL.revokeObjectURL(this._lastUrl);
+    this._lastUrl = URL.createObjectURL(blob);
+    return { url: this._lastUrl, w: W, h: H };
+  },
+
+  build(view, b, data, seed, sat) {
+    const zRef = this.zref(view, b);
     const ox = U.wx(b.w, zRef), oy = U.wy(b.n, zRef), bw = U.wx(b.e, zRef) - ox, bh = U.wy(b.s, zRef) - oy;
     const P = g => g.map(c => [U.wx(c.lon, zRef) - ox, U.wy(c.lat, zRef) - oy]);
     const f = Math.max(.5, Math.min(1.4, 2 ** (zRef - 15.5)));
@@ -139,24 +208,27 @@ const ART = {
     h += `<g clip-path="url(#sheet)">`;
     // paper dots
     const dots = []; for (let i = 0; i < Math.min(900, bw * bh / (2600 * f * f)); i++) dots.push(`M${(r() * bw).toFixed(0)},${(r() * bh).toFixed(0)}h.01`);
-    h += `<path d="${dots.join('')}" stroke="#d9e3bd" stroke-width="${2.2 * f}" stroke-linecap="round"/>`;
+    if (sat) h += `<image href="${sat.url}" x="0" y="0" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" preserveAspectRatio="none"/>`;
+    else h += `<path d="${dots.join('')}" stroke="#d9e3bd" stroke-width="${2.2 * f}" stroke-linecap="round"/>`;
+    const sorted = a => a.sort((x, y) => U.area(y) - U.area(x));
+    if (!sat) {
     // neighbourhood tints, plazas, pitches
     const TINT = { residential: '#f6efdb', commercial: '#f9e5dc', retail: '#fbe0d8', industrial: '#ebe5f0', railway: '#ece6de', construction: '#efe6cf', civic: '#f7e8c9' };
     h += L.tint.map(p => `<path d="${poly(p, .5 * f)}" fill="${TINT[p.k] || '#f6efdb'}" stroke="#e7dcc4" stroke-width="${.8 * f}"/>`).join('');
-    const sorted = a => a.sort((x, y) => U.area(y) - U.area(x));
     h += sorted(L.green).map(p => `<path d="${poly(p)}" fill="#c6e8a1" stroke="#9fd07a" stroke-width="${1.4 * f}" stroke-linejoin="round"/>`).join('');
     h += sorted(L.wood).map(p => `<path d="${poly(p)}" fill="#addd8e" stroke="#86c06c" stroke-width="${1.4 * f}" stroke-linejoin="round"/>`).join('');
     h += L.pave.map(p => `<path d="${poly(p, .3 * f)}" fill="#efe3d0" stroke="#dccab0" stroke-width="${.9 * f}" stroke-linejoin="round"/>`).join('');
     h += L.pitch.map(p => `<path d="${poly(p, .3 * f)}" fill="#9fd67b" stroke="#ffffff" stroke-width="${1.6 * f}" stroke-linejoin="round"/>`).join('');
     h += L.play.map(p => `<path d="${poly(p, .3 * f)}" fill="#fbe3ae" stroke="#e8c57a" stroke-width="${1 * f}"/>`).join('');
     h += L.sand.map(p => `<path d="${poly(p)}" fill="#f7e6b5" stroke="#e8cf8a" stroke-width="${1.2 * f}"/>`).join('');
+    }
     // roads
     const RS = { motorway: [9, '#f6c9a2', '#d99c6f'], trunk: [8, '#f6c9a2', '#d99c6f'], primary: [7, '#fbdcb7', '#dcae82'], secondary: [6, '#fde7c8', '#dcb78f'], tertiary: [5, '#ffffff', '#d8c3a6'], residential: [3.6, '#ffffff', '#ddccb3'], unclassified: [3.6, '#ffffff', '#ddccb3'], living_street: [3, '#ffffff', '#ddccb3'], pedestrian: [3, '#f8e3d8', '#e2bba9'], service: [2.2, '#ffffff', '#e2d4bf'], track: [1.8, '#ecd9b6', null], footway: [1.5, '#e8b7a5', null], path: [1.5, '#e8b7a5', null], cycleway: [1.5, '#e8b7a5', null], steps: [1.5, '#e8b7a5', null] };
     const order = ['footway', 'path', 'cycleway', 'steps', 'track', 'service', 'living_street', 'pedestrian', 'unclassified', 'residential', 'tertiary', 'secondary', 'primary', 'trunk', 'motorway'];
-    const scale = b.span > 9 ? 1.5 : 1;
+    const scale = (b.span > 9 ? 1.5 : 1) * (sat ? .75 : 1);
     let cas = '', fil = '';
     for (const k of order) {
-      const s = RS[k], list = L.roads[k]; if (!list) continue;
+      const s = RS[k], list = L.roads[k]; if (!list) continue; if (sat && !s[2]) continue;
       const d = list.map(o => line(o.p, .6)).join('');
       if (!d) continue;
       if (s[2]) cas += `<path d="${d}" fill="none" stroke="${s[2]}" stroke-width="${(s[0] * scale + 2) * f}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -180,8 +252,8 @@ const ART = {
     // trees in greens
     let trees = '', tc = 0;
     const plant = (p, dens, kinds) => { const a = U.area(p), n = Math.min(70, Math.floor(a / (dens * f * f))); trees += this.scatter(p, n, r, (x, y) => { if (tc++ > 2200) return ''; const k = kinds[Math.floor(r() * kinds.length)]; return `<use href="#${k}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(f * (.75 + r() * .45)).toFixed(2)})"/>`; }); };
-    for (const p of L.wood) plant(p, 260, ['tr2', 'tr1', 'tr2', 'tr3']);
-    for (const p of L.green) plant(p, 650, ['tr1', 'tr3', 'tr1', 'tr4', 'tr2']);
+    for (const p of L.wood) plant(p, sat ? 700 : 260, ['tr2', 'tr1', 'tr2', 'tr3']);
+    for (const p of L.green) plant(p, sat ? 1500 : 650, ['tr1', 'tr3', 'tr1', 'tr4', 'tr2']);
     const rows = []; for (const p of L.treeRows) for (let i = 1; i < p.length; i++) { const d = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]), n = Math.floor(d / (9 * f)); for (let j = 0; j < n; j++) rows.push([p[i - 1][0] + (p[i][0] - p[i - 1][0]) * j / n, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * j / n]); }
     const real = L.treePts.concat(rows).filter(q => q[0] > 0 && q[1] > 0 && q[0] < bw && q[1] < bh).sort((x, y) => x[1] - y[1]);
     const stepT = Math.max(1, Math.ceil(real.length / 2500));
@@ -191,7 +263,7 @@ const ART = {
     const blds = L.bld.map(o => ({ p: U.simplify(o.p, .5), a: U.area(o.p), k: o.k })).filter(o => o.a > 6 && o.p.length > 3).sort((x, y) => y.a - x.a).slice(0, 4500);
     blds.sort((x, y) => Math.max(...x.p.map(q => q[1])) - Math.max(...y.p.map(q => q[1])));
     let bh2 = '';
-    for (const o of blds) {
+    for (const o of (sat ? [] : blds)) {
       const hh = Math.max(1.6, Math.min(7, Math.sqrt(o.a) / 5)) * f, c = /church|cathedral|temple|mosque|shrine|chapel/.test(o.k) ? ['#e9a7a0', '#c27b74'] : /school|university|college|hospital|civic|public/.test(o.k) ? ['#f5d38c', '#cfa95c'] : /industrial|warehouse|garage/.test(o.k) ? ['#d7d9e0', '#a9acb8'] : ROOF[Math.floor(r() * ROOF.length)], pts = jit(o.p, .35 * f);
       const top = 'M' + pts.map(q => (q[0]).toFixed(1) + ',' + (q[1] - hh).toFixed(1)).join('L') + 'Z', base = 'M' + pts.map(U.f2).join('L') + 'Z';
       bh2 += `<path d="${base}" fill="${c[1]}" stroke="${c[1]}" stroke-width="${.8 * f}" stroke-linejoin="round"/><path d="${top}" fill="${c[0]}" stroke="#8d7b6e" stroke-width="${.7 * f}" stroke-linejoin="round"/>`;

@@ -183,9 +183,11 @@ async function showDay(d, layer) {
   view.fit(pts, 60, 18);
   status(U.t('正在画第 {0} 天的手绘地图…', d + 1) + (b.span > 9 ? U.t('（范围大，只画主路和大片绿地水面）') : ''));
   try {
-    const data = await ART.fetch(b, b.span);
+    const zr = ART.zref(view, b);
+    const [data, sat] = await Promise.all([ART.fetch(b, b.span).catch(() => null), ART.satBase(b, zr).catch(() => null)]);
     if (my !== artToken) return;
-    ART.build(view, b, data, t.id + ':' + d);
+    if (!data && !sat) throw new Error('no data');
+    ART.build(view, b, data || { elements: [] }, t.id + ':' + d, sat);
     view.fit([{ lat: b.n, lng: b.w }, { lat: b.s, lng: b.e }], 10, 19);
     status('');
   } catch (e) {

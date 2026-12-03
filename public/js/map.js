@@ -2,16 +2,16 @@
    and an overlay SVG redrawn in screen coordinates (pins, routes). No external libraries. */
 const LAYERS = {
   street: {
-    max: 20,
-    url: (z, x, y) => `https://${'abcd'[(x + y) % 4]}.basemaps.cartocdn.com/rastertiles/voyager/${z}/${x}/${y}${devicePixelRatio > 1 ? '@2x' : ''}.png`,
-    attr: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'
+    max: 19,
+    url: (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`,
+    attr: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
   },
   sat: {
     max: 19,
     url: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`,
     attr: 'Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community'
   },
-  art: { max: 19, url: null, attr: 'Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · hand-drawn style by Trip Doodle' }
+  art: { max: 19, url: null, attr: 'Imagery © Esri, Maxar, Earthstar Geographics · Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · hand-drawn by Trip Doodle' }
 };
 
 class MapView {
@@ -66,7 +66,7 @@ class MapView {
     const cx = U.wx(this.lng, z0), cy = U.wy(this.lat, z0);
     const key = this.layer + z0;
     let lv = this.levels.get(key);
-    if (!lv) { const div = document.createElement('div'); div.className = 'tiles'; this.el.prepend(div); lv = { div, tiles: new Map(), z0, layer: this.layer }; this.levels.set(key, lv); }
+    if (!lv) { const div = document.createElement('div'); div.className = 'tiles ' + this.layer; this.el.prepend(div); lv = { div, tiles: new Map(), z0, layer: this.layer }; this.levels.set(key, lv); }
     const ox = Math.floor(cx / 256) * 256, oy = Math.floor(cy / 256) * 256;
     lv.ox = ox; lv.oy = oy;
     const tx0 = Math.floor((cx - W / 2 / s) / 256), tx1 = Math.floor((cx + W / 2 / s) / 256), ty0 = Math.max(0, Math.floor((cy - H / 2 / s) / 256)), ty1 = Math.min(n - 1, Math.floor((cy + H / 2 / s) / 256));

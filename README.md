@@ -8,7 +8,7 @@ Everything runs on free public services: no API keys, no accounts, no credit car
 
 ## Features
 
-- **Real map**: street map (CARTO Voyager) and satellite imagery (Esri World Imagery). Drag, scroll-zoom and pinch-zoom.
+- **Real map**: street map (OpenStreetMap) and satellite imagery (Esri World Imagery). Drag, scroll-zoom and pinch-zoom.
 - **Search**: Photon and Nominatim (OpenStreetMap), biased to the current map centre. You can also click the map to add a place, paste `name | lat, lng`, paste a Google Maps link, or paste many lines at once.
 - **Draggable pins** to correct positions.
 - **Must-go and notes**: star the places you must visit; add notes such as dishes to order or things to do.
@@ -19,7 +19,7 @@ Everything runs on free public services: no API keys, no accounts, no credit car
   - must-go places are always scheduled; if time runs out, optional places are left out and listed
   - reorder stops or move them between days by hand
 - **Real routes**: walking and driving times come from the free FOSSGIS OSRM servers and follow real roads. There is no free live transit service, so transit times are estimated from distance (marked ≈). Every leg links to Google Maps for live directions.
-- **Hand-drawn day maps**: "Doodle map" loads roads, parks, water, land use, trees and buildings for that day's area from OpenStreetMap and draws them in an illustrated style: cartoon trees, rippled water, 2.5D houses, street names along the roads, and a small illustration for each stop with its number and name plate.
+- **Hand-drawn day maps from satellite imagery**: "Doodle map" loads the satellite image of that day's area and turns it into an illustration in the browser: each pixel is classified as water, grass, trees, roofs, pavement or sand, the regions are smoothed and painted in a pastel palette, and their borders are inked. On top it draws OpenStreetMap water outlines, roads with street names, cartoon trees and a small illustration for each stop with its number and name plate. If satellite imagery can't be loaded, it falls back to drawing everything (including 2.5D buildings) from OpenStreetMap data.
 - **Storage**: trips are saved in your browser (localStorage). Use Settings → Export / Import to move a trip to another device.
 - **Language**: English / Chinese, remembered per browser.
 
@@ -40,8 +40,8 @@ Local preview: run `python3 -m http.server -d public` and open http://localhost:
 
 | Purpose | Service | Notes |
 |---|---|---|
-| Street tiles | CARTO Voyager | Free for light, non-commercial use; attribution required |
-| Satellite tiles | Esri World Imagery | Attribution required; heavy use is subject to Esri's terms |
+| Street tiles | OpenStreetMap standard tiles | Free for light use under the OSM tile usage policy; attribution required |
+| Satellite tiles | Esri World Imagery | Used for the satellite view and as the source of the doodle maps; attribution required; heavy use is subject to Esri's terms |
 | Search | Photon (komoot), Nominatim | Public services; avoid bulk requests |
 | Routing | FOSSGIS OSRM (routing.openstreetmap.de) | Public service; fair use |
 | Doodle map data | Overpass API (OpenStreetMap) | Public service; results are cached in the browser |
