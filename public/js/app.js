@@ -81,18 +81,26 @@ view.onOverlay = v => {
   const pl = t.places.filter(U.hasXY), boxes = [];
   const sortedPins = pl.map(p => ({ p, q: v.project(p.lat, p.lng) })).sort((a, b) => a.q[1] - b.q[1]);
   let pins = '', txt = '';
+  // full names; long ones wrap onto two lines instead of being cut
+  const wrap = (name, fs) => {
+    if (U.tw(name, fs) <= 230) return [name];
+    const mid = name.length / 2; let cut = -1;
+    for (let i = 0; i < name.length; i++) if (name[i] === ' ' && (cut < 0 || Math.abs(i - mid) < Math.abs(cut - mid))) cut = i;
+    if (cut < 0) cut = Math.ceil(mid);
+    return [name.slice(0, cut).trim(), name.slice(cut).trim()];
+  };
   const placeLabel = (name, x, y, opts, fs, plaque, force) => {
-    const w = U.tw(name, fs) + (plaque ? 18 : 4), hgt = fs + 8;
+    const ls = wrap(name, fs), w = Math.max(...ls.map(l => U.tw(l, fs))) + (plaque ? 18 : 4), hgt = fs * 1.25 * ls.length + 6;
     const box = ([lx, ly, an]) => { let bx = an === 'start' ? lx : an === 'end' ? lx - w : lx - w / 2; bx = Math.max(6, Math.min(W - 6 - w, bx)); const by = Math.max(4, Math.min(H - 4 - hgt, ly - fs - 2)); return [bx, by, bx + w, by + hgt]; };
     for (const o of opts) {
       const bb = box(o);
       if (boxes.some(q => !(bb[2] < q[0] || bb[0] > q[2] || bb[3] < q[1] || bb[1] > q[3]))) continue;
-      boxes.push(bb); return { bb, w };
+      boxes.push(bb); return { bb, w, ls };
     }
     if (!force) return null;
-    const bb = box(opts[0]); boxes.push(bb); return { bb, w };
+    const bb = box(opts[0]); boxes.push(bb); return { bb, w, ls };
   };
-  const plaque = (L, name, fs, border) => { const [bx, by, bx2, by2] = L.bb; return `<g pointer-events="none"><rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${(bx2 - bx).toFixed(1)}" height="${(by2 - by).toFixed(1)}" rx="10" fill="#fffdf7" stroke="${border || '#2b2225'}" stroke-width="1.8"/><text x="${((bx + bx2) / 2).toFixed(1)}" y="${(by2 - 5.5).toFixed(1)}" text-anchor="middle" font-size="${fs}" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif" font-weight="700" fill="#2b2225">${esc(name)}</text></g>`; };
+  const plaque = (L, name, fs, border) => { const [bx, by, bx2, by2] = L.bb, cx = ((bx + bx2) / 2).toFixed(1); return `<g pointer-events="none"><rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${(bx2 - bx).toFixed(1)}" height="${(by2 - by).toFixed(1)}" rx="10" fill="#fffdf7" stroke="${border || '#2b2225'}" stroke-width="1.8"/><text text-anchor="middle" font-size="${fs}" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif" font-weight="700" fill="#2b2225">${L.ls.map((l, i) => `<tspan x="${cx}" y="${(by + 3 + fs * (1.02 + i * 1.25)).toFixed(1)}">${esc(l)}</tspan>`).join('')}</text></g>`; };
   if (!art) {
     for (const { p, q } of sortedPins) {
       const [x, y] = q; if (x < -40 || x > W + 40 || y < -10 || y > H + 50) continue;
@@ -108,7 +116,7 @@ view.onOverlay = v => {
     for (const { p, q } of sortedPins) {
       const [x, y] = q; if (x < -40 || x > W + 40 || y < -10 || y > H + 50) continue;
       const di = inDay[p.id]; if (S.dayF >= 0 && di !== S.dayF && p.cat !== 'hotel') continue;
-      const name = p.name.length > 16 ? p.name.slice(0, 15) + '…' : p.name, fs = 14;
+      const name = p.name, fs = 14;
       const L = placeLabel(name, x, y, [[x + 18, y - 14, 'start'], [x - 18, y - 14, 'end'], [x, y + 22, 'middle'], [x, y - 44, 'middle'], [x + 18, y + 14, 'start'], [x - 18, y + 14, 'end'], [x + 18, y - 40, 'start'], [x - 18, y - 40, 'end']], fs, true, true);
       txt += plaque(L, name, fs, di !== undefined ? U.dayColor(di) : '#2b2225');
     }
@@ -129,7 +137,7 @@ view.onOverlay = v => {
       boxes.push([x - S0 / 2, y - S0 * .85, x + S0 / 2, y + 2]);
     }
     for (const { p, q } of list) {
-      const [x, y] = q; const name = p.name.length > 14 ? p.name.slice(0, 13) + '…' : p.name;
+      const [x, y] = q; const name = p.name;
       const S0 = 78 * sc, L = placeLabel(name, x, y, [[x, y + 24, 'middle'], [x + S0 / 2 + 4, y - S0 * .35, 'start'], [x - S0 / 2 - 4, y - S0 * .35, 'end'], [x, y - S0 - 8, 'middle']], 14, true, true);
       if (L) txt += plaque(L, name, 14);
     }
