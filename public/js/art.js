@@ -279,7 +279,7 @@ const ART = {
       const fs = 13 * f, w = U.tw(o.name, fs);
       if (nb.some(q => Math.abs(q[0] - cx) < (w + q[2]) / 2 + 6 && Math.abs(q[1] - cy) < fs * 1.6)) continue;
       seen.add(o.name); nb.push([cx, cy, w]);
-      h += `<text x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" text-anchor="middle" font-size="${fs.toFixed(1)}" font-family="ZCOOL KuaiLe,sans-serif" fill="${o.kind === 'water' ? '#2f7fae' : '#3f7d3a'}" stroke="#fffdf7" stroke-width="${3 * f}" paint-order="stroke" stroke-linejoin="round" opacity=".9">${U.esc(o.name)}</text>`;
+      h += `<text x="${cx.toFixed(1)}" y="${cy.toFixed(1)}" text-anchor="middle" font-size="${fs.toFixed(1)}" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif" fill="${o.kind === 'water' ? '#2f7fae' : '#3f7d3a'}" stroke="#fffdf7" stroke-width="${3 * f}" paint-order="stroke" stroke-linejoin="round" opacity=".9">${U.esc(o.name)}</text>`;
     }
     // road names along roads
     const rn = new Map();
@@ -294,7 +294,7 @@ const ART = {
       let s = o.s; if (s[0][0] > s[s.length - 1][0]) s = s.slice().reverse();
       const id = 'rn' + (ri++);
       defs += `<path id="${id}" d="${'M' + s.map(U.f2).join('L')}"/>`;
-      txt += `<text font-size="${fs.toFixed(1)}" font-family="ZCOOL KuaiLe,Patrick Hand,sans-serif" fill="#6b5446" stroke="#fffdf7" stroke-width="${2.6 * f}" paint-order="stroke" stroke-linejoin="round" dy="${(fs * .35).toFixed(1)}"><textPath href="#${id}" startOffset="50%" text-anchor="middle">${U.esc(name)}</textPath></text>`;
+      txt += `<text font-size="${fs.toFixed(1)}" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif" fill="#6b5446" stroke="#fffdf7" stroke-width="${2.6 * f}" paint-order="stroke" stroke-linejoin="round" dy="${(fs * .35).toFixed(1)}"><textPath href="#${id}" startOffset="50%" text-anchor="middle">${U.esc(name)}</textPath></text>`;
     }
     h += `<defs>${defs}</defs>${txt}</g>`;
     // sheet outline

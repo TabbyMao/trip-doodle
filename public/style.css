@@ -1,12 +1,12 @@
 /* VOICE: playful travel scrapbook
    IDEA: a real map for planning, a scenic-area illustrated map for each day
    PICTURE: the map; per day an illustrated map with parks, water, trees, little buildings
-   COLOUR and TYPE: fixed light paper palette, candy day colours; ZCOOL KuaiLe + Patrick Hand
+   COLOUR and TYPE: fixed light paper palette, candy day colours; Xiaolai SC (小赖) + Gaegu, cute handwriting
    LAYOUT: header strip, notebook panel left, map right (map on top on phones) */
 :root{color-scheme:light;--bg:#fdf6e9;--paper:#fffdf7;--ink:#3b2f33;--soft:#8a7c76;--line:#e7dccb;
---pink:#ff6f9c;--sun:#ffd166;--hand:"ZCOOL KuaiLe","Patrick Hand","PingFang SC","Microsoft YaHei",sans-serif}
+--pink:#ff6f9c;--sun:#ffd166;--hand:"Gaegu","Xiaolai SC","Xiaolai","PingFang SC","Microsoft YaHei",sans-serif}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Patrick Hand","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 "Gaegu","Xiaolai SC","Xiaolai","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 .hb{border:2px solid var(--ink);border-radius:255px 16px 225px 16px/16px 225px 16px 255px}
 header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px max(2vw,14px);border-bottom:2px dashed var(--line)}
@@ -64,7 +64,7 @@ textarea:focus,input:focus,select:focus{border-color:var(--ink);outline:none}
 .day{margin-bottom:18px;background:var(--paper);padding:12px 14px;border-left:8px solid var(--dc)}
 .day h3{font:400 20px/1.2 var(--hand);margin:0 0 4px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
 .dtag{background:var(--dc);color:#fff;padding:1px 10px;border-radius:12px 4px 12px 4px}
-.day h3 small{font:14px "Patrick Hand",sans-serif;color:var(--soft)}
+.day h3 small{font:15px var(--hand);color:var(--soft)}
 .day .see{margin-left:auto}
 .stops{list-style:none;margin:8px 0 0;padding:0}
 .stop{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:6px 0}

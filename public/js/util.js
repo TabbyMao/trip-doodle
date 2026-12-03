@@ -41,7 +41,7 @@ U.MN = { get walk() { return U.t('步行'); }, get transit() { return U.t('公�
 U.GM = {walk:'walking',transit:'transit',drive:'driving'};
 U.gmRoute = (a, b, m) => `https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lng}&destination=${b.lat},${b.lng}&travelmode=${U.GM[m]}`;
 U.meas = document.createElement('canvas').getContext('2d');
-U.tw = (s, px) => { U.meas.font = px + 'px "ZCOOL KuaiLe", sans-serif'; return U.meas.measureText(s).width; };
+U.tw = (s, px) => { U.meas.font = px + 'px Gaegu, "Xiaolai SC", sans-serif'; return U.meas.measureText(s).width; };
 
 /* Douglas-Peucker */
 U.simplify = (pts, tol) => {
