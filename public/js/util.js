@@ -18,7 +18,7 @@ U.t = (zh, ...a) => { let s = U.lang === 'en' ? (U.EN[zh] ?? zh) : zh; a.forEach
 const cat = (zh, c) => ({ zh, c, get n() { return U.t(zh); } });
 U.CATS = {food:cat('吃','#ff8a5c'),shop:cat('逛','#a874ff'),sight:cat('景','#36b37e'),museum:cat('馆','#3aa6e0'),hotel:cat('住','#efa52a'),other:cat('其他','#9aa0a6')};
 U.STAY = {food:75,shop:90,sight:120,museum:150,hotel:0,other:60};
-U.DAYC = ['#ff6f9c','#3aa6e0','#ff9f43','#36b37e','#9b7bff','#d9a400','#ef5b5b'];
+U.DAYC = ['#ec2f74','#1e88e5','#f57c00','#12a150','#7c4dff','#e0a800','#00a6a6'];
 U.dayColor = i => U.DAYC[i % U.DAYC.length];
 
 /* Web Mercator: world pixels at zoom z (256px tiles) */

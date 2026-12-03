@@ -26,7 +26,7 @@ main{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);height:cal
 #map{position:absolute;inset:0;overflow:hidden;cursor:grab;user-select:none;-webkit-user-select:none}
 #map.drag{cursor:grabbing}#map.pick{cursor:crosshair}
 #map .tiles{position:absolute;left:0;top:0;transform-origin:0 0}
-#map .tiles.street img{filter:saturate(.85) sepia(.12) brightness(1.03)}
+#map .tiles.street img{filter:saturate(.45) sepia(.15) brightness(1.06) contrast(.92)}
 #map .tiles img{position:absolute;width:256px;height:256px;user-select:none;-webkit-user-drag:none;pointer-events:none}
 #map svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:2}
 #map.art .tiles{display:none}
@@ -100,5 +100,5 @@ textarea:focus,input:focus,select:focus{border-color:var(--ink);outline:none}
 .empty{text-align:center;color:var(--soft);padding:24px 8px;font-family:var(--hand)}
 @media(max-width:600px){h1{font-size:22px}h1 svg{width:32px;height:32px}#lang{min-height:40px;padding:4px 10px}#newTrip{padding:6px 10px}#tripSel{max-width:none;flex:1 1 100%;order:3}.hsp{display:none}#sync{order:4}.attr{font-size:10px}.chips{max-width:calc(100% - 20px);top:56px}}
 @media(prefers-reduced-motion:reduce){.btn{transition:none}.route{animation:none!important}}
-@keyframes march{to{stroke-dashoffset:-30}}
+@keyframes march{to{stroke-dashoffset:-40}}
 .route{animation:march 1.6s linear infinite}
