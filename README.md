@@ -1,6 +1,6 @@
 # Trip Doodle
 
-**Live site: https://trip-creater.cailey-czhang.workers.dev**
+**Live site: https://trip-creater.pages.dev**
 
 A cute, hand-drawn trip planner. Search places, pin them on a real map, mark the must-go spots, add notes, and get a day-by-day itinerary with travel times. Each day can be viewed as an illustrated "scenic-area guide" map. The interface is available in English and Chinese (中文 / EN button in the header).
 
@@ -29,8 +29,8 @@ This is a static site with no build step.
 
 The site lives in `public/`. `wrangler.jsonc` tells Cloudflare to serve that folder as static assets.
 
-- **Workers (current Cloudflare flow)**: Workers & Pages → Create → connect `TabbyMao/trip-creater` → leave Build command empty, Deploy command `npx wrangler deploy` → Deploy.
-- **Pages (legacy flow)**: Connect to Git → Framework preset **None**, Build command empty, Build output directory **`public`**.
+- **Pages (used for the live site)**: Workers & Pages → Create → Continue to Pages → Connect to Git → `TabbyMao/trip-creater` → Framework preset **None**, Build command empty, Build output directory **`public`**.
+- **Workers (alternative)**: connect the repo in the Workers flow and keep the default Deploy command `npx wrangler deploy`; `wrangler.jsonc` points it at `public/`.
 
 Every push to GitHub redeploys automatically.
 
