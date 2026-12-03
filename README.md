@@ -8,7 +8,7 @@ Everything runs on free public services: no API keys, no accounts, no credit car
 
 ## Features
 
-- **Real map**: street map (OpenStreetMap) and satellite imagery (Esri World Imagery). Drag, scroll-zoom and pinch-zoom.
+- **Real map**: street map (OpenStreetMap). Drag, scroll-zoom and pinch-zoom.
 - **Search**: Photon and Nominatim (OpenStreetMap), biased to the current map centre. You can also click the map to add a place, paste `name | lat, lng`, paste a Google Maps link, or paste many lines at once.
 - **Draggable pins** to correct positions.
 - **Must-go and notes**: star the places you must visit; add notes such as dishes to order or things to do.
@@ -41,7 +41,7 @@ Local preview: run `python3 -m http.server -d public` and open http://localhost:
 | Purpose | Service | Notes |
 |---|---|---|
 | Street tiles | OpenStreetMap standard tiles | Free for light use under the OSM tile usage policy; attribution required |
-| Satellite tiles | Esri World Imagery | Used for the satellite view and as the source of the doodle maps; attribution required; heavy use is subject to Esri's terms |
+| Satellite tiles | Esri World Imagery | Source of the doodle maps (not shown directly); attribution required; heavy use is subject to Esri's terms |
 | Search | Photon (komoot), Nominatim | Public services; avoid bulk requests |
 | Routing | FOSSGIS OSRM (routing.openstreetmap.de) | Public service; fair use |
 | Doodle map data | Overpass API (OpenStreetMap) | Public service; results are cached in the browser |
