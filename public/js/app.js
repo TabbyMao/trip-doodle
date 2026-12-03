@@ -81,15 +81,18 @@ view.onOverlay = v => {
   const pl = t.places.filter(U.hasXY), boxes = [];
   const sortedPins = pl.map(p => ({ p, q: v.project(p.lat, p.lng) })).sort((a, b) => a.q[1] - b.q[1]);
   let pins = '', txt = '';
-  const placeLabel = (name, x, y, opts, fs, plaque) => {
-    for (const [lx, ly, an] of opts) {
-      const w = U.tw(name, fs) + (plaque ? 18 : 4), bx = an === 'start' ? lx : an === 'end' ? lx - w : lx - w / 2, bb = [bx, ly - fs - 2, bx + w, ly + 6];
-      if (bb[0] < 6 || bb[2] > W - 6 || bb[1] < 4 || bb[3] > H - 4) continue;
-      if (boxes.some(o => !(bb[2] < o[0] || bb[0] > o[2] || bb[3] < o[1] || bb[1] > o[3]))) continue;
-      boxes.push(bb); return { bb, lx, ly, an, w };
+  const placeLabel = (name, x, y, opts, fs, plaque, force) => {
+    const w = U.tw(name, fs) + (plaque ? 18 : 4), hgt = fs + 8;
+    const box = ([lx, ly, an]) => { let bx = an === 'start' ? lx : an === 'end' ? lx - w : lx - w / 2; bx = Math.max(6, Math.min(W - 6 - w, bx)); const by = Math.max(4, Math.min(H - 4 - hgt, ly - fs - 2)); return [bx, by, bx + w, by + hgt]; };
+    for (const o of opts) {
+      const bb = box(o);
+      if (boxes.some(q => !(bb[2] < q[0] || bb[0] > q[2] || bb[3] < q[1] || bb[1] > q[3]))) continue;
+      boxes.push(bb); return { bb, w };
     }
-    return null;
+    if (!force) return null;
+    const bb = box(opts[0]); boxes.push(bb); return { bb, w };
   };
+  const plaque = (L, name, fs, border) => { const [bx, by, bx2, by2] = L.bb; return `<g pointer-events="none"><rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${(bx2 - bx).toFixed(1)}" height="${(by2 - by).toFixed(1)}" rx="10" fill="#fffdf7" stroke="${border || '#2b2225'}" stroke-width="1.8"/><text x="${((bx + bx2) / 2).toFixed(1)}" y="${(by2 - 5.5).toFixed(1)}" text-anchor="middle" font-size="${fs}" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif" font-weight="700" fill="#2b2225">${esc(name)}</text></g>`; };
   if (!art) {
     for (const { p, q } of sortedPins) {
       const [x, y] = q; if (x < -40 || x > W + 40 || y < -10 || y > H + 50) continue;
@@ -100,9 +103,14 @@ view.onOverlay = v => {
         (orderN[p.id] && S.dayF >= 0 ? `<text x="${x}" y="${y - 19}" text-anchor="middle" font-size="15" fill="#fff" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif" font-weight="700">${orderN[p.id]}</text>` : `<path d="${U.GLYPH[p.cat] || U.GLYPH.other}" transform="translate(${x},${y - 24})" fill="${p.cat === 'sight' || p.cat === 'other' ? '#fff' : 'none'}" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`) +
         (p.must ? `<path d="${U.STAR}" transform="translate(${x + 12},${y - 36}) scale(.85) rotate(12)" fill="#ffd166" stroke="#3b2f33" stroke-width="1.6" stroke-linejoin="round"/>` : '') +
         `<rect x="${x - 18}" y="${y - 44}" width="36" height="46" fill="transparent"/></g>`;
-      if (dim) continue;
-      const name = p.name.length > 16 ? p.name.slice(0, 15) + '…' : p.name, L = placeLabel(name, x, y, [[x + 17, y - 18, 'start'], [x - 17, y - 18, 'end'], [x, y + 18, 'middle']], 14);
-      if (L) txt += `<text x="${L.lx}" y="${L.ly}" text-anchor="${L.an}" font-size="14" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif" font-weight="700" fill="#3b2f33" stroke="#fffdf7" stroke-width="4" paint-order="stroke" stroke-linejoin="round" pointer-events="none">${esc(name)}</text>`;
+      if (!dim) boxes.push([x - 14, y - 40, x + 14, y + 2]);
+    }
+    for (const { p, q } of sortedPins) {
+      const [x, y] = q; if (x < -40 || x > W + 40 || y < -10 || y > H + 50) continue;
+      const di = inDay[p.id]; if (S.dayF >= 0 && di !== S.dayF && p.cat !== 'hotel') continue;
+      const name = p.name.length > 16 ? p.name.slice(0, 15) + '…' : p.name, fs = 14;
+      const L = placeLabel(name, x, y, [[x + 18, y - 14, 'start'], [x - 18, y - 14, 'end'], [x, y + 22, 'middle'], [x, y - 44, 'middle'], [x + 18, y + 14, 'start'], [x - 18, y + 14, 'end'], [x + 18, y - 40, 'start'], [x - 18, y - 40, 'end']], fs, true, true);
+      txt += plaque(L, name, fs, di !== undefined ? U.dayColor(di) : '#2b2225');
     }
   } else if (v.art) {
     const sc = Math.max(.75, Math.min(1.3, .95 * 2 ** ((v.z - v.art.zRef) * .5)));
@@ -122,8 +130,8 @@ view.onOverlay = v => {
     }
     for (const { p, q } of list) {
       const [x, y] = q; const name = p.name.length > 14 ? p.name.slice(0, 13) + '…' : p.name;
-      const S0 = 78 * sc, L = placeLabel(name, x, y, [[x, y + 24, 'middle'], [x + S0 / 2 + 4, y - S0 * .35, 'start'], [x - S0 / 2 - 4, y - S0 * .35, 'end'], [x, y - S0 - 8, 'middle']], 14, true);
-      if (L) { const [bx, by, bx2, by2] = L.bb; txt += `<g pointer-events="none"><rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${(bx2 - bx).toFixed(1)}" height="${(by2 - by).toFixed(1)}" rx="10" fill="#fffdf7" stroke="#3b2f33" stroke-width="1.6"/><text x="${((bx + bx2) / 2).toFixed(1)}" y="${(by2 - 5.5).toFixed(1)}" text-anchor="middle" font-size="14" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif" font-weight="700" fill="#3b2f33">${esc(name)}</text></g>`; }
+      const S0 = 78 * sc, L = placeLabel(name, x, y, [[x, y + 24, 'middle'], [x + S0 / 2 + 4, y - S0 * .35, 'start'], [x - S0 / 2 - 4, y - S0 * .35, 'end'], [x, y - S0 - 8, 'middle']], 14, true, true);
+      if (L) txt += plaque(L, name, 14);
     }
   }
   h += pins + txt;
