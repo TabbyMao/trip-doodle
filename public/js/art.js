@@ -399,11 +399,14 @@ ART.quick = function (view, b, seed, sat) {
     // decorations: a few willows, a gazebo and a playground on greens, small houses in town
     const sprite = (name, x, y, w) => `<image href="assets/b/${name}.webp" x="${(x - w / 2).toFixed(0)}" y="${(y - w).toFixed(0)}" width="${w.toFixed(0)}" height="${w.toFixed(0)}" preserveAspectRatio="xMidYMax meet"/>`;
     const items = [];
-    sat.trees.forEach((p, i) => items.push(i % 7 === 3 ? { y: p[1], s: sprite('willow', p[0], p[1], 34 * f) } : { y: p[1], s: `<use href="#${kinds[Math.floor(r() * 4)]}" transform="translate(${p[0].toFixed(0)} ${p[1].toFixed(0)}) scale(${(f * (.9 + r() * .4)).toFixed(2)})"/>` }));
-    const far = sat.trees.filter((p, i) => i % 11 === 5).slice(0, 2);
-    far.forEach((p, i) => items.push({ y: p[1] + 1, s: sprite(i ? 'playground' : 'gazebo', p[0] + 20 * f, p[1], 40 * f) }));
-    const houses = ['cottage', 'townhouses', 'apartment', 'cottage', 'townhouses'];
-    sat.town.forEach((p, i) => items.push({ y: p[1], s: `<g opacity=".9">${sprite(houses[i % houses.length], p[0], p[1], 36 * f)}</g>` }));
+    sat.trees.forEach((p, i) => {
+      const k = i % 9 === 4 ? 'willow' : (r() < .45 ? 'pine' : 'roundtree'), w = (k === 'willow' ? 30 : 20) * f * (.85 + r() * .35);
+      items.push({ y: p[1], s: sprite(k, p[0], p[1], w) });
+    });
+    const greenDeco = ['gazebo', 'flowerbed', 'playground', 'pond', 'flowerbed'];
+    sat.trees.filter((p, i) => i % 9 === 7).slice(0, 5).forEach((p, i) => items.push({ y: p[1] + 1, s: sprite(greenDeco[i], p[0] + 14 * f, p[1], (greenDeco[i] === 'flowerbed' ? 30 : 40) * f) }));
+    const houses = ['house', 'cottage', 'townhouses', 'house', 'apartment', 'school', 'house', 'townhouses'];
+    sat.town.forEach((p, i) => items.push({ y: p[1], s: sprite(houses[i % houses.length], p[0], p[1], (houses[i % houses.length] === 'school' ? 44 : 34) * f) }));
     h += items.sort((a, c) => a.y - c.y).map(o => o.s).join('');
   }
   h += `</g><path d="${edge}" fill="none" stroke="#2b2225" stroke-width="${2.4 * f}" stroke-linejoin="round"/>`;
