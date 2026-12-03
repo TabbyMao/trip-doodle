@@ -343,7 +343,7 @@ ART.quickSat = async function (b, zRef) {
     const r = d[j], g = d[j + 1], bl = d[j + 2], l = .3 * r + .59 * g + .11 * bl;
     cls[i] = ((bl > r + 14 && bl >= g - 4 && l < 118) || (l < 48 && bl >= r + 2 && bl >= g - 8)) ? 0
       : (g > r + 3 && g > bl) ? 1
-      : (r > g && g > bl && r - bl > 38 && l > 120) ? 2
+      : (r > g && g > bl && r - bl > 45 && l > 155) ? 2
       : l > 128 ? 3 : 4;
   }
   const smooth = (src, dst, R) => {
@@ -355,10 +355,10 @@ ART.quickSat = async function (b, zRef) {
       dst[y * W + x] = best;
     }
   };
-  const tmp = new Uint8Array(n); smooth(cls, tmp, 2); smooth(tmp, cls, 1);
-  const PAL = [[166, 220, 242], [190, 228, 150], [247, 230, 181], [250, 243, 228], [238, 226, 206]];
-  const EDGE = [null, null, null, null, null];
-  const major = c => c <= 2 ? c : 3;
+  const tmp = new Uint8Array(n); smooth(cls, tmp, 3); smooth(tmp, cls, 2);
+  const PAL = [[163, 216, 232], [199, 228, 165], [243, 230, 191], [230, 241, 210], [230, 241, 210]];
+  const EDGE = [[100, 179, 204], [169, 211, 132], null, null, null];
+  const major = c => c <= 1 ? c : 3;
   const trees = [], waves = [], town = [], rr = U.rng('q' + b.w + b.n);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, c = cls[i], j = i * 4, mc = major(c);
@@ -391,9 +391,9 @@ ART.quick = function (view, b, seed, sat) {
     <g id="tr4"><ellipse cx="1" cy="1" rx="6" ry="2.2" fill="#000" opacity=".13"/><rect x="-1.1" y="-5" width="2.2" height="6" rx="1" fill="#9b6b45"/><circle cy="-9" r="6.5" fill="#f6b7c8" stroke="#d987a0" stroke-width="1.2"/></g>
     <path id="wv" d="M-9,0q2.25-3.2 4.5,0t4.5,0 4.5,0 4.5,0" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
     <filter id="wash" x="0" y="0" width="100%" height="100%"><feGaussianBlur stdDeviation="${(1.6 * 2 ** (zRef - Math.min(18, zRef))).toFixed(1)}"/><feComponentTransfer><feFuncA type="discrete" tableValues="1"/></feComponentTransfer></filter></defs>`;
-  h += `<rect x="${-bw}" y="${-bh}" width="${bw * 3}" height="${bh * 3}" fill="#f3efe2"/><path d="${edge}" fill="#f6eedd" filter="url(#soft)"/><g clip-path="url(#sheet)">`;
+  h += `<rect x="${-bw}" y="${-bh}" width="${bw * 3}" height="${bh * 3}" fill="#f3efe2"/><path d="${edge}" fill="#e6f1d2" filter="url(#soft)"/><g clip-path="url(#sheet)">`;
   if (sat) {
-    h += `<image href="${sat.url}" x="0" y="0" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" preserveAspectRatio="none" filter="url(#wash)"/>`;
+    h += `<image href="${sat.url}" x="0" y="0" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" preserveAspectRatio="none" filter="url(#wash)"/><g id="artRoads"></g>`;
     const r = U.rng(seed), kinds = ['tr1', 'tr3', 'tr1', 'tr4'];
     h += sat.waves.map(([x, y]) => `<use href="#wv" transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${(f * 1.1).toFixed(2)})"/>`).join('');
     // decorations: a few willows, a gazebo and a playground on greens, small houses in town
@@ -409,9 +409,68 @@ ART.quick = function (view, b, seed, sat) {
     sat.town.forEach((p, i) => items.push({ y: p[1], s: sprite(houses[i % houses.length], p[0], p[1], (houses[i % houses.length] === 'school' ? 44 : 34) * f) }));
     h += items.sort((a, c) => a.y - c.y).map(o => o.s).join('');
   }
+  if (!sat) h += `<g id="artRoads"></g>`;
   h += `</g><path d="${edge}" fill="none" stroke="#2b2225" stroke-width="${2.4 * f}" stroke-linejoin="round"/>`;
   view.artG.innerHTML = h;
   view.art = { zRef, ox, oy, zMin: zRef - 1.5, zMax: Math.min(19, zRef + 2), b };
+};
+
+/* main roads only, drawn white with a soft border, trees lined along them */
+ART.fetchRoads = async function (b) {
+  const kinds = b.span > 12 ? 'motorway|trunk|primary' : b.span > 3.2 ? 'motorway|trunk|primary|secondary|tertiary' : 'motorway|trunk|primary|secondary|tertiary|residential|unclassified|pedestrian';
+  const bb = `(${b.s.toFixed(5)},${b.w.toFixed(5)},${b.n.toFixed(5)},${b.e.toFixed(5)})`;
+  const q = `[out:json][timeout:20];(way["highway"~"^(${kinds})$"]["tunnel"!="yes"]${bb};way["waterway"~"^(river|canal)$"]${bb};);out geom qt;`;
+  if (this.mem.has(q)) return this.mem.get(q);
+  const c = await this.cacheGet(q); if (c) { this.mem.set(q, c); return c; }
+  for (const ep of this.endpoints) {
+    try {
+      const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 20000);
+      const r = await fetch(ep, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ctl.signal });
+      clearTimeout(to); if (!r.ok) continue;
+      const j = await r.json(); this.mem.set(q, j); this.cachePut(q, j); return j;
+    } catch (e) {}
+  }
+  return null;
+};
+ART.drawRoads = function (view, data) {
+  const g = view.artG.querySelector('#artRoads'); if (!g || !view.art || !data) return;
+  const { zRef, ox, oy } = view.art, f = Math.max(.6, Math.min(1.3, 2 ** (zRef - 15.5)));
+  const P = geo => geo.map(c => [U.wx(c.lon, zRef) - ox, U.wy(c.lat, zRef) - oy]);
+  const W = { motorway: 8, trunk: 8, primary: 7, secondary: 6, tertiary: 5, residential: 3.4, unclassified: 3.4, pedestrian: 3 };
+  const order = ['pedestrian', 'unclassified', 'residential', 'tertiary', 'secondary', 'primary', 'trunk', 'motorway'];
+  const by = {}, named = new Map(), rivers = [];
+  for (const el of data.elements || []) {
+    if (!el.geometry) continue; const t = el.tags || {}, pts = U.simplify(P(el.geometry), .8);
+    if (t.waterway) { rivers.push(pts); continue; }
+    (by[t.highway] = by[t.highway] || []).push(pts);
+    if (t.name && W[t.highway] >= 5) { let len = 0; for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); const pr = named.get(t.name); if (!pr || len > pr.len) named.set(t.name, { pts, len, k: t.highway }); }
+  }
+  const d = a => a.filter(p => p.length > 1).map(p => 'M' + p.map(U.f2).join('L')).join('');
+  let h = rivers.length ? `<path d="${d(rivers)}" fill="none" stroke="#64b3cc" stroke-width="${9 * f}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d(rivers)}" fill="none" stroke="#a3d8e8" stroke-width="${6 * f}" stroke-linecap="round" stroke-linejoin="round"/>` : '';
+  for (const k of order) if (by[k]) h += `<path d="${d(by[k])}" fill="none" stroke="#cfd9bd" stroke-width="${(W[k] + 2.4) * f}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  for (const k of order) if (by[k]) h += `<path d="${d(by[k])}" fill="none" stroke="#ffffff" stroke-width="${W[k] * f}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  // trees lined along the bigger roads
+  const r = U.rng('rows'), trees = [], step = 46 * f;
+  for (const k of ['primary', 'secondary', 'trunk']) for (const p of by[k] || []) {
+    let acc = r() * step;
+    for (let i = 1; i < p.length && trees.length < 90; i++) {
+      const [x1, y1] = p[i - 1], [x2, y2] = p[i], L = Math.hypot(x2 - x1, y2 - y1); if (!L) continue;
+      const nx = -(y2 - y1) / L, ny = (x2 - x1) / L;
+      for (; acc < L; acc += step) { const u = acc / L, side = trees.length % 2 ? 1 : -1, off = (W[k] / 2 + 6) * f * side; trees.push([x1 + (x2 - x1) * u + nx * off, y1 + (y2 - y1) * u + ny * off]); }
+      acc -= L;
+    }
+  }
+  const tw = 15 * f;
+  h += trees.sort((a, c) => a[1] - c[1]).map(([x, y]) => `<image href="assets/b/roundtree.webp" x="${(x - tw / 2).toFixed(0)}" y="${(y - tw).toFixed(0)}" width="${tw.toFixed(0)}" height="${tw.toFixed(0)}"/>`).join('');
+  // a few road names
+  let defs = '', txt = '', i = 0;
+  for (const [name, o] of [...named].sort((a, c) => c[1].len - a[1].len).slice(0, 14)) {
+    const fs = 10.5 * f; if (o.len < U.tw(name, fs) * 1.5 + 30 * f) continue;
+    let pts = o.pts; if (pts[0][0] > pts[pts.length - 1][0]) pts = pts.slice().reverse();
+    defs += `<path id="rd${i}" d="${'M' + pts.map(U.f2).join('L')}"/>`;
+    txt += `<text font-size="${fs.toFixed(1)}" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif" font-weight="700" fill="#7b8a6a" dy="${(fs * .35).toFixed(1)}"><textPath href="#rd${i++}" startOffset="50%" text-anchor="middle">${U.esc(name)}</textPath></text>`;
+  }
+  g.innerHTML = h + `<defs>${defs}</defs>` + txt;
 };
 
 /* little illustrated landmarks for stops (screen space, base at 0,0) */

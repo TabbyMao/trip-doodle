@@ -203,9 +203,10 @@ async function showDay(d, layer) {
       b = { ...b, w: b.w - mx, e: b.e + mx, n: U.lat(yN, zr), s: U.lat(yS, zr) };
       const z2 = ART.zref(view, b); if (z2 === zr) break; zr = z2;
     }
-    const sat = await ART.quickSat(b, zr).catch(() => null);
+    const roadsP = null; const sat = await ART.quickSat(b, zr).catch(() => null);
     if (my !== artToken) return;
     ART.quick(view, b, t.id + ':' + d, sat);
+    ART.fetchRoads(b).then(rd => { if (my === artToken && rd) ART.drawRoads(view, rd); });
     if (!sat) { view.fit([{ lat: b.n, lng: b.w }, { lat: b.s, lng: b.e }], 10, 19); status(`${U.t('地图数据服务这会儿有点忙，没画出来。')} <button class="mini" id="retryArt">${U.t('再试一次')}</button>`, true); const rb = $('#retryArt'); if (rb) rb.onclick = () => showDay(d, 'art'); return; }
     view.fit([{ lat: b.n, lng: b.w }, { lat: b.s, lng: b.e }], 10, 19);
     status('');
