@@ -359,7 +359,7 @@ ART.quickSat = async function (b, zRef) {
   const PAL = [[166, 220, 242], [190, 228, 150], [247, 230, 181], [250, 243, 228], [238, 226, 206]];
   const EDGE = [null, null, null, null, null];
   const major = c => c <= 2 ? c : 3;
-  const trees = [], waves = [], rr = U.rng('q' + b.w + b.n);
+  const trees = [], waves = [], town = [], rr = U.rng('q' + b.w + b.n);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x, c = cls[i], j = i * 4, mc = major(c);
     const e = EDGE[c] && ((x + 1 < W && major(cls[i + 1]) !== mc) || (y + 1 < H && major(cls[i + W]) !== mc) || (x > 0 && major(cls[i - 1]) !== mc) || (y > 0 && major(cls[i - W]) !== mc));
@@ -367,6 +367,7 @@ ART.quickSat = async function (b, zRef) {
     d[j] = col[0]; d[j + 1] = col[1]; d[j + 2] = col[2]; d[j + 3] = 255;
     if (!e && c === 1 && rr() < .012) trees.push([x * q * (zRef === zt ? 1 : 1), y * q]);
     if (!e && c === 0 && rr() < .004) waves.push([x * q, y * q]);
+    if (c >= 3 && rr() < .003) town.push([x * q, y * q]);
   }
   cx.putImageData(img, 0, 0);
   const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
@@ -375,7 +376,7 @@ ART.quickSat = async function (b, zRef) {
   this._lastUrl = URL.createObjectURL(blob);
   const k = 2 ** (zRef - zt);
   const thin = (pts, minD, max) => { const out = []; for (const p of pts) { if (out.length >= max) break; if (out.every(o => Math.abs(o[0] - p[0]) + Math.abs(o[1] - p[1]) > minD)) out.push(p); } return out.map(p => [p[0] * k, p[1] * k]); };
-  return { url: this._lastUrl, trees: thin(trees, 26, 140), waves: thin(waves, 60, 40) };
+  return { url: this._lastUrl, trees: thin(trees, 26, 140), waves: thin(waves, 60, 40), town: thin(town, 110, 14) };
 };
 
 ART.quick = function (view, b, seed, sat) {
@@ -395,7 +396,15 @@ ART.quick = function (view, b, seed, sat) {
     h += `<image href="${sat.url}" x="0" y="0" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" preserveAspectRatio="none" filter="url(#wash)"/>`;
     const r = U.rng(seed), kinds = ['tr1', 'tr3', 'tr1', 'tr4'];
     h += sat.waves.map(([x, y]) => `<use href="#wv" transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${(f * 1.1).toFixed(2)})"/>`).join('');
-    h += sat.trees.sort((a, c) => a[1] - c[1]).map(([x, y]) => `<use href="#${kinds[Math.floor(r() * 4)]}" transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${(f * (.9 + r() * .4)).toFixed(2)})"/>`).join('');
+    // decorations: a few willows, a gazebo and a playground on greens, small houses in town
+    const sprite = (name, x, y, w) => `<image href="assets/b/${name}.webp" x="${(x - w / 2).toFixed(0)}" y="${(y - w).toFixed(0)}" width="${w.toFixed(0)}" height="${w.toFixed(0)}" preserveAspectRatio="xMidYMax meet"/>`;
+    const items = [];
+    sat.trees.forEach((p, i) => items.push(i % 7 === 3 ? { y: p[1], s: sprite('willow', p[0], p[1], 34 * f) } : { y: p[1], s: `<use href="#${kinds[Math.floor(r() * 4)]}" transform="translate(${p[0].toFixed(0)} ${p[1].toFixed(0)}) scale(${(f * (.9 + r() * .4)).toFixed(2)})"/>` }));
+    const far = sat.trees.filter((p, i) => i % 11 === 5).slice(0, 2);
+    far.forEach((p, i) => items.push({ y: p[1] + 1, s: sprite(i ? 'playground' : 'gazebo', p[0] + 20 * f, p[1], 40 * f) }));
+    const houses = ['cottage', 'townhouses', 'apartment', 'cottage', 'townhouses'];
+    sat.town.forEach((p, i) => items.push({ y: p[1], s: `<g opacity=".9">${sprite(houses[i % houses.length], p[0], p[1], 36 * f)}</g>` }));
+    h += items.sort((a, c) => a.y - c.y).map(o => o.s).join('');
   }
   h += `</g><path d="${edge}" fill="none" stroke="#2b2225" stroke-width="${2.4 * f}" stroke-linejoin="round"/>`;
   view.artG.innerHTML = h;
