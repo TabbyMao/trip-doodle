@@ -64,7 +64,7 @@ view.onOverlay = v => {
       pts = U.simplify(pts, .8); if (pts.length < 2) continue;
       const d = 'M' + pts.map(U.f2).join('L'), m = midOf(pts); if (m.len < 8) continue;
       h += `<path d="${d}" fill="none" stroke="#fffdf7" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/><path class="route" d="${d}" fill="none" stroke="${col}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="9 6"/><path d="M-6,-5L2,0L-6,5" transform="translate(${m.p[0].toFixed(1)},${m.p[1].toFixed(1)}) rotate(${m.a.toFixed(0)})" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
-      if (S.dayF === di && m.len > 90) { const s = `${lg.km.toFixed(1)}km · ${lg.min}${U.lang === 'en' ? 'min' : '分'}${lg.est || lg.transitEst ? '≈' : ''}`, w = U.tw(s, 12) + 14; labels += `<g transform="translate(${m.p[0].toFixed(1)},${(m.p[1] + 17).toFixed(1)})"><rect x="${-w / 2}" y="-10" width="${w}" height="20" rx="9" fill="#fffdf7" stroke="${col}" stroke-width="1.6"/><text text-anchor="middle" y="4.5" font-size="12" fill="#3b2f33" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif" font-weight="700">${esc(s)}</text></g>`; }
+      if (S.dayF === di && m.len > 90) { const s = `${U.dist(lg.km)} · ${lg.min}${U.lang === 'en' ? 'min' : '分'}${lg.est || lg.transitEst ? '≈' : ''}`, w = U.tw(s, 12) + 14; labels += `<g transform="translate(${m.p[0].toFixed(1)},${(m.p[1] + 17).toFixed(1)})"><rect x="${-w / 2}" y="-10" width="${w}" height="20" rx="9" fill="#fffdf7" stroke="${col}" stroke-width="1.6"/><text text-anchor="middle" y="4.5" font-size="12" fill="#3b2f33" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif" font-weight="700">${esc(s)}</text></g>`; }
     }
   });
   h += labels;
@@ -119,9 +119,11 @@ view.onOverlay = v => {
   // compass + scale bar
   const cx = 36, cy = H - 84;
   h += `<g transform="translate(${cx},${cy})" pointer-events="none"><path d="${U.wcircle(0, 0, 22, 'cmp', .08)}" fill="#fffdf7" stroke="#3b2f33" stroke-width="2"/><path d="M0,-17L4.5,0L0,17L-4.5,0Z" fill="#ffd166" stroke="#3b2f33" stroke-width="1.5" stroke-linejoin="round"/><path d="M0,-17L4.5,0H-4.5Z" fill="#ff6f9c" stroke="#3b2f33" stroke-width="1.5" stroke-linejoin="round"/><text y="-26" text-anchor="middle" font-size="13" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif" font-weight="700" fill="#3b2f33" stroke="#fffdf7" stroke-width="3" paint-order="stroke">N</text></g>`;
-  const mpp = 156543.03 * Math.cos(v.lat * Math.PI / 180) / 2 ** v.z, NICE = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000];
-  const m = NICE.find(n => n / mpp >= 70) || 200000, sw = m / mpp, sx = 14, sy = H - 28;
-  h += `<g pointer-events="none"><rect x="${sx - 6}" y="${sy - 14}" width="${sw + 64}" height="26" rx="8" fill="#fffdf7" opacity=".85"/><path d="${U.wline([[sx, sy], [sx + sw, sy]], 'sc', .8, 14)}" stroke="#3b2f33" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M${sx},${sy - 5}v10M${sx + sw},${sy - 5}v10" stroke="#3b2f33" stroke-width="2" stroke-linecap="round"/><text x="${sx + sw + 8}" y="${sy + 5}" font-size="13" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif" font-weight="700" fill="#3b2f33">${m < 1000 ? m + ' m' : m / 1000 + ' km'}</text></g>`;
+  const mpp = 156543.03 * Math.cos(v.lat * Math.PI / 180) / 2 ** v.z, en = U.lang === 'en';
+  const NICE = en ? [50, 100, 200, 500, 1000, 2000, 0.5, 1, 2, 5, 10, 20, 50, 100].map((n, i) => i < 6 ? { m: n * 0.3048, t: n + ' ft' } : { m: n * 1609.344, t: n + ' mi' })
+    : [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000].map(n => ({ m: n, t: n < 1000 ? n + ' m' : n / 1000 + ' km' }));
+  const nb = NICE.find(n => n.m / mpp >= 70) || NICE[NICE.length - 1], sw = nb.m / mpp, sx = 14, sy = H - 28;
+  h += `<g pointer-events="none"><rect x="${sx - 6}" y="${sy - 14}" width="${sw + 64}" height="26" rx="8" fill="#fffdf7" opacity=".85"/><path d="${U.wline([[sx, sy], [sx + sw, sy]], 'sc', .8, 14)}" stroke="#3b2f33" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M${sx},${sy - 5}v10M${sx + sw},${sy - 5}v10" stroke="#3b2f33" stroke-width="2" stroke-linecap="round"/><text x="${sx + sw + 8}" y="${sy + 5}" font-size="13" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif" font-weight="700" fill="#3b2f33">${nb.t}</text></g>`;
   return h;
 };
 view.onView = () => placePop();
@@ -294,7 +296,7 @@ function setHTML(t) {
   <div class="row"><button class="btn hb" data-act="export">${U.t('导出这个行程')}</button><label class="btn hb" style="display:flex;align-items:center;justify-content:center;margin:0">${U.t('导入')}<input type="file" id="imp" accept=".json,application/json" hidden></label></div></div>
   <div class="row"><button class="btn hb" data-act="dup">${U.t('复制这个行程')}</button><button class="btn hb" data-act="deltrip" style="color:#d6455d">${S.confirmDel ? U.t('再点一次确认删除') : U.t('删除这个行程')}</button></div>`;
 }
-function legHTML(l, a, b, tag) { return `<li class="leg">${U.MI[l.m]}${tag ? tag + ' · ' : ''}${U.MN[l.m]} ${l.est || l.transitEst ? U.t('约') : ''}${U.t('{0} 分钟', l.min)} · ${l.km.toFixed(1)} km · <a href="${U.gmRoute(a, b, l.m)}" target="_blank" rel="noopener">${U.t('路线 ↗')}</a></li>`; }
+function legHTML(l, a, b, tag) { return `<li class="leg">${U.MI[l.m]}${tag ? tag + ' · ' : ''}${U.MN[l.m]} ${l.est || l.transitEst ? U.t('约') : ''}${U.t('{0} 分钟', l.min)} · ${U.dist(l.km)} · <a href="${U.gmRoute(a, b, l.m)}" target="_blank" rel="noopener">${U.t('路线 ↗')}</a></li>`; }
 function planHTML(t) {
   const byId = byIdOf(t);
   let h = `<div class="row" style="margin:0 0 12px"><button class="btn pri hb" data-act="gen">${t.plan ? U.t('重新自动排') : U.t('自动生成行程')}</button><button class="btn hb" data-act="copy">${U.t('复制文字版')}</button></div>`;
@@ -304,7 +306,7 @@ function planHTML(t) {
   for (let di = 0; di < t.days; di++) {
     const ids = (t.plan.days[di] || []).filter(id => byId[id]); ids.forEach(id => seen.add(id));
     const s = PLAN.sched(t, ids), col = U.dayColor(di);
-    h += `<section class="day hb" style="--dc:${col}"><h3><span class="dtag">${U.t('第 {0} 天', di + 1)}</span>${dayDate(t, di)}<button class="mini see" data-act="art" data-d="${di}">${U.t('看手绘图')}</button><small style="flex-basis:100%">${U.t('{0} 站 · 路上约 {1} 小时 · {2} km', ids.length, Math.round(s.travel / 6) / 10, s.dist.toFixed(1))}</small></h3>`;
+    h += `<section class="day hb" style="--dc:${col}"><h3><span class="dtag">${U.t('第 {0} 天', di + 1)}</span>${dayDate(t, di)}<button class="mini see" data-act="art" data-d="${di}">${U.t('看手绘图')}</button><small style="flex-basis:100%">${U.t('{0} 站 · 路上约 {1} 小时 · {2}', ids.length, Math.round(s.travel / 6) / 10, U.dist(s.dist))}</small></h3>`;
     if (!ids.length) h += `<p class="hint">${U.t('这天空着，可以休息或把地点移过来')}</p>`;
     h += '<ol class="stops">';
     s.stops.forEach((x, i) => {
@@ -329,7 +331,7 @@ function focusCard(id) { if (S.tab !== 'places') return; document.querySelectorA
 function seeOnMap(id) { S.sel = id; const p = cur().places.find(x => x.id === id); if (U.hasXY(p)) view.setView(p.lat, p.lng, Math.max(view.z, view.layer === 'art' ? view.z : 15)); view.req(); if (innerWidth <= 900) $('#mapBox').scrollIntoView({ behavior: 'smooth' }); }
 function planText(t) {
   const byId = byIdOf(t); let o = t.name + '\n';
-  for (let di = 0; di < t.days; di++) { const s = PLAN.sched(t, (t.plan ? t.plan.days[di] || [] : []).filter(id => byId[id])); o += `\n${U.t('第{0}天', di + 1)} ${dayDate(t, di)}\n`; s.stops.forEach(x => { if (x.legIn) o += `   ↓ ${U.MN[x.legIn.m]} ${x.legIn.min}${U.t('分钟')} ${x.legIn.km.toFixed(1)}km\n`; o += `${U.fmt(x.start)}-${U.fmt(x.end)} ${x.p.must ? '★' : ''}${x.p.name}${x.p.remark ? '｜' + x.p.remark.replace(/\n/g, ' ') : ''}\n`; }); }
+  for (let di = 0; di < t.days; di++) { const s = PLAN.sched(t, (t.plan ? t.plan.days[di] || [] : []).filter(id => byId[id])); o += `\n${U.t('第{0}天', di + 1)} ${dayDate(t, di)}\n`; s.stops.forEach(x => { if (x.legIn) o += `   ↓ ${U.MN[x.legIn.m]} ${x.legIn.min}${U.t('分钟')} ${U.dist(x.legIn.km)}\n`; o += `${U.fmt(x.start)}-${U.fmt(x.end)} ${x.p.must ? '★' : ''}${x.p.name}${x.p.remark ? '｜' + x.p.remark.replace(/\n/g, ' ') : ''}\n`; }); }
   return o;
 }
 function doGen(t) { PLAN.make(t); t.manual = false; S.confirmGen = false; save(); renderAll(); showDay(-1); ensureLegs(); }

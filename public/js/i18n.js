@@ -29,7 +29,7 @@ Object.assign(U.EN, {
   '约': '~', '{0} 分钟': '{0} min', '路线 ↗': 'Route ↗', '重新自动排': 'Re-plan', '自动生成行程': 'Make itinerary', '复制文字版': 'Copy as text',
   '你手动调整过顺序，重新排会覆盖。': 'You changed the order by hand; re-planning will overwrite it.', '确定重新排': 'Re-plan anyway',
   '点「自动生成行程」，按远近把地点分到每一天': 'Click "Make itinerary" to split your places into days by area', '先去「地点」里搜几个想去的地方': 'First add some places in the Places tab',
-  '看手绘图': 'Doodle map', '{0} 站 · 路上约 {1} 小时 · {2} km': '{0} stops · ~{1} h travelling · {2} km',
+  '看手绘图': 'Doodle map', '{0} 站 · 路上约 {1} 小时 · {2}': '{0} stops · ~{1} h travelling · {2}',
   '这天空着，可以休息或把地点移过来': 'Free day — rest, or move some places here', '从住处出发': 'From your stay', '超时': 'Late', '不在饭点': 'Off mealtime',
   '往前': 'Earlier', '往后': 'Later', '移到别的天': 'Move to another day', '移到…': 'Move to…', '先不去': 'Skip for now', '地图': 'Map', '回住处': 'Back to stay',
   '这天大概 {0} 才结束，比计划晚 {1} 分钟，可以挪一站去别天。': 'This day ends around {0}, {1} min later than planned. Consider moving a stop to another day.',
