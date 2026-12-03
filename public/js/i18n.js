@@ -40,7 +40,7 @@ Object.assign(U.EN, {
   '加上了「{0}」': 'Added "{0}"', '搜索中 {0}/{1}…': 'Searching {0}/{1}…', '加了 {0} 个': 'Added {0}', '，{0} 个没找到（留在框里）': ', {0} not found (left in the box)',
   '。自动搜到的位置可能不准，在地图上看一眼。': '. Auto-found positions may be off — check them on the map.',
   '确定删除？': 'Delete?', '已复制 ✓': 'Copied ✓', '复制失败': 'Copy failed', ' 副本': ' copy', '这个文件不是导出的行程': 'This file is not an exported trip', '新的旅行': 'New trip',
-  '行程面板': 'Trip panel',
+  '行程面板': 'Trip panel', '手绘图标': 'Doodle icon', '自动': 'Auto',
   '纽约 + 长岛 3 日（示例）': 'NYC + Long Island, 3 days (sample)', 'Flushing 住处': 'Flushing stay', '每天从这里出发、晚上回来': 'Leave from here each morning, back at night',
   '大都会艺术博物馆': 'The Met', '埃及馆丹铎神庙、屋顶花园': 'Temple of Dendur, roof garden', '中央公园 Bethesda Terrace': 'Central Park Bethesda Terrace', '喷泉和拱廊拍照': 'Photos at the fountain and arcade',
   '星月夜、睡莲': 'The Starry Night, Water Lilies', 'Pastrami 三明治，一份两人分': 'Pastrami sandwich — one is enough for two', '龙虾卷、tacos': 'Lobster roll, tacos',

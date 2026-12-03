@@ -19,7 +19,7 @@ Everything runs on free public services: no API keys, no accounts, no credit car
   - must-go places are always scheduled; if time runs out, optional places are left out and listed
   - reorder stops or move them between days by hand
 - **Real routes**: walking and driving times come from the free FOSSGIS OSRM servers and follow real roads. There is no free live transit service, so transit times are estimated from distance (marked ≈). Every leg links to Google Maps for live directions.
-- **Hand-drawn day maps from satellite imagery**: "Doodle map" loads the satellite image of that day's area and turns it into an illustration in the browser: each pixel is classified as water, grass, trees, roofs, pavement or sand, the regions are smoothed and painted in a pastel palette, and their borders are inked. On top it draws OpenStreetMap water outlines, roads with street names, cartoon trees and a small illustration for each stop with its number and name plate. If satellite imagery can't be loaded, it falls back to drawing everything (including 2.5D buildings) from OpenStreetMap data.
+- **Hand-drawn day maps**: "Doodle map" loads the satellite image of a tight area around that day's stops, simplifies it into soft watercolor blocks (water, greenery, sand, town), scatters cartoon trees and ripples, and places a watercolor building illustration on each stop (inn, café, museum, chapel, station, and more — chosen from the place name and category, or picked per place). Streets are intentionally left out so it draws in a couple of seconds.
 - **Storage**: trips are saved in your browser (localStorage). Use Settings → Export / Import to move a trip to another device.
 - **Language**: English / Chinese, remembered per browser.
 
@@ -60,4 +60,5 @@ public/js/map.js       small map engine (tiles, pan, zoom, draggable pins)
 public/js/art.js       hand-drawn day map: Overpass data → illustration
 public/js/planner.js   routes (OSRM) and the itinerary algorithm
 public/js/app.js       interface and interactions
+public/assets/b/       watercolor building illustrations used on doodle maps
 ```

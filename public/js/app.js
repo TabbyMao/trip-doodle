@@ -32,6 +32,15 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify({ trips: S.trip
 const byIdOf = t => Object.fromEntries(t.places.map(p => [p.id, p]));
 function dayDate(t, i) { const [y, m, d] = (t.start || U.localISO(new Date())).split('-').map(Number); const x = new Date(y, m - 1, d + i); const w = WK()[x.getDay()], md = (x.getMonth() + 1) + '/' + x.getDate(); return U.lang === 'en' ? w + ' ' + md : md + ' ' + w; }
 
+/* ---------- building icons for the doodle map ---------- */
+const ICONS = ['inn', 'cafe', 'grocer', 'townhouses', 'hall', 'townhall', 'observatory', 'aquarium', 'chapel', 'station', 'cottage', 'apartment', 'office', 'clinic', 'firestation', 'pottery', 'barn', 'mill', 'warehouse', 'waterworks'];
+const ICON_ZH = { inn: '民宿', cafe: '咖啡馆', grocer: '小店', townhouses: '街屋', hall: '会堂', townhall: '博物馆', observatory: '天文台', aquarium: '水族馆', chapel: '教堂', station: '车站', cottage: '海边小屋', apartment: '公寓', office: '写字楼', clinic: '诊所', firestation: '消防站', pottery: '工坊', barn: '农场', mill: '老工厂', warehouse: '仓库', waterworks: '水塔' };
+const ICON_EN = { inn: 'Inn', cafe: 'Café', grocer: 'Shop', townhouses: 'Townhouses', hall: 'Hall', townhall: 'Museum', observatory: 'Observatory', aquarium: 'Aquarium', chapel: 'Chapel', station: 'Station', cottage: 'Cottage', apartment: 'Apartment', office: 'Office', clinic: 'Clinic', firestation: 'Fire station', pottery: 'Workshop', barn: 'Farm', mill: 'Old mill', warehouse: 'Warehouse', waterworks: 'Water tower' };
+const iconName = k => (U.lang === 'en' ? ICON_EN : ICON_ZH)[k];
+const ICON_RULES = [[/aquarium|水族/i, 'aquarium'], [/observ|planetar|天文/i, 'observatory'], [/church|chapel|cathedral|教堂/i, 'chapel'], [/museum|gallery|moma|\bmet\b|博物|美术|艺术馆/i, 'townhall'], [/station|train|subway|terminal|车站|地铁/i, 'station'], [/hotel|\binn\b|hostel|motel|airbnb|住处|酒店|民宿/i, 'inn'], [/caf[eé]|coffee|bakery|tea|deli|咖啡|甜品|面包|奶茶/i, 'cafe'], [/market|grocer|food court|超市|市场|美食/i, 'grocer'], [/mall|outlet|plaza|商场|奥特莱斯/i, 'townhouses'], [/clinic|hospital|pharmacy|医院|诊所|药/i, 'clinic'], [/fire/i, 'firestation'], [/pottery|ceramic|studio|workshop|陶|工坊/i, 'pottery'], [/factory|mill|工厂/i, 'mill'], [/farm|barn|orchard|农场|果园/i, 'barn'], [/beach|cottage|lighthouse|海滩|小屋/i, 'cottage'], [/warehouse|costco|ikea|仓/i, 'warehouse'], [/office|tower|building|大厦|公司/i, 'office'], [/apartment|residence|公寓/i, 'apartment'], [/hall|center|centre|community|中心|会堂/i, 'hall'], [/water/i, 'waterworks']];
+const CAT_ICON = { food: 'cafe', shop: 'grocer', sight: 'hall', museum: 'townhall', hotel: 'inn', other: 'townhouses' };
+const iconFor = p => (p.icon && ICONS.includes(p.icon)) ? p.icon : ((ICON_RULES.find(([re]) => re.test(p.name || '')) || [])[1] || CAT_ICON[p.cat] || 'townhouses');
+
 /* ---------- map ---------- */
 const view = new MapView($('#map'));
 const status = (msg, html) => { const el = $('#mapStatus'); if (!msg) { el.hidden = true; return; } el.hidden = false; if (html) el.innerHTML = msg; else el.textContent = msg; };
@@ -102,16 +111,17 @@ view.onOverlay = v => {
     const col = U.dayColor(Math.max(0, S.dayF));
     for (const { p, n, q } of list) {
       const [x, y] = q; if (x < -60 || x > W + 60 || y < -20 || y > H + 80) continue;
-      pins += `<g class="lm" data-id="${esc(p.id)}" style="cursor:pointer" transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${sc.toFixed(2)})">${LANDMARK[p.cat] || LANDMARK.other}` +
-        (n ? `<circle cx="-22" cy="-38" r="11" fill="${col}" stroke="#3b2f33" stroke-width="1.8"/><text x="-22" y="-33" text-anchor="middle" font-size="14" fill="#fff" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif" font-weight="700">${n}</text>` : '') +
-        (p.must ? `<path d="${U.STAR}" transform="translate(22,-40) scale(.9) rotate(12)" fill="#ffd166" stroke="#3b2f33" stroke-width="1.6" stroke-linejoin="round"/>` : '') +
-        (S.sel === p.id ? `<path d="${U.wcircle(0, -16, 34, p.id + 'a', .1)}" fill="none" stroke="#ff6f9c" stroke-width="2.6"/>` : '') +
-        `<rect x="-26" y="-44" width="52" height="48" fill="transparent"/></g>`;
-      boxes.push([x - 25 * sc, y - 42 * sc, x + 25 * sc, y + 2 * sc]);
+      const S0 = 78 * sc, ic = iconFor(p);
+      pins += `<g class="lm" data-id="${esc(p.id)}" style="cursor:pointer" transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><ellipse cx="0" cy="0" rx="${(S0 * .42).toFixed(1)}" ry="${(S0 * .1).toFixed(1)}" fill="#2b2225" opacity=".18"/><image href="assets/b/${ic}.webp" x="${(-S0 / 2).toFixed(1)}" y="${(-S0).toFixed(1)}" width="${S0.toFixed(1)}" height="${S0.toFixed(1)}" preserveAspectRatio="xMidYMax meet"/>` +
+        (n ? `<circle cx="${(-S0 / 2 + 6).toFixed(1)}" cy="${(-S0 * .8).toFixed(1)}" r="12" fill="${col}" stroke="#2b2225" stroke-width="2"/><text x="${(-S0 / 2 + 6).toFixed(1)}" y="${(-S0 * .8 + 5.5).toFixed(1)}" text-anchor="middle" font-size="16" fill="#fff" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif" font-weight="700">${n}</text>` : '') +
+        (p.must ? `<path d="${U.STAR}" transform="translate(${(S0 / 2 - 4).toFixed(1)},${(-S0 * .82).toFixed(1)}) scale(1.05) rotate(12)" fill="#ffd166" stroke="#2b2225" stroke-width="1.6" stroke-linejoin="round"/>` : '') +
+        (S.sel === p.id ? `<path d="${U.wcircle(0, -S0 * .45, S0 * .62, p.id + 'a', .1)}" fill="none" stroke="#ec2f74" stroke-width="3"/>` : '') +
+        `<rect x="${(-S0 / 2).toFixed(1)}" y="${(-S0).toFixed(1)}" width="${S0.toFixed(1)}" height="${S0.toFixed(1)}" fill="transparent"/></g>`;
+      boxes.push([x - S0 / 2, y - S0 * .85, x + S0 / 2, y + 2]);
     }
     for (const { p, q } of list) {
       const [x, y] = q; const name = p.name.length > 14 ? p.name.slice(0, 13) + '…' : p.name;
-      const L = placeLabel(name, x, y, [[x, y + 26, 'middle'], [x + 30, y - 12, 'start'], [x - 30, y - 12, 'end'], [x, y - 50 * sc, 'middle']], 14, true);
+      const S0 = 78 * sc, L = placeLabel(name, x, y, [[x, y + 24, 'middle'], [x + S0 / 2 + 4, y - S0 * .35, 'start'], [x - S0 / 2 - 4, y - S0 * .35, 'end'], [x, y - S0 - 8, 'middle']], 14, true);
       if (L) { const [bx, by, bx2, by2] = L.bb; txt += `<g pointer-events="none"><rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${(bx2 - bx).toFixed(1)}" height="${(by2 - by).toFixed(1)}" rx="10" fill="#fffdf7" stroke="#3b2f33" stroke-width="1.6"/><text x="${((bx + bx2) / 2).toFixed(1)}" y="${(by2 - 5.5).toFixed(1)}" text-anchor="middle" font-size="14" font-family="Gaegu, Xiaolai SC, Xiaolai, sans-serif" font-weight="700" fill="#3b2f33">${esc(name)}</text></g>`; }
     }
   }
@@ -186,10 +196,10 @@ async function showDay(d, layer) {
   status(U.t('正在画第 {0} 天的手绘地图…', d + 1) + (b.span > 9 ? U.t('（范围大，只画主路和大片绿地水面）') : ''));
   try {
     const zr = ART.zref(view, b);
-    const [data, sat] = await Promise.all([ART.fetch(b, b.span).catch(() => null), ART.satBase(b, zr).catch(() => null)]);
+    const sat = await ART.quickSat(b, zr).catch(() => null);
     if (my !== artToken) return;
-    if (!data && !sat) throw new Error('no data');
-    ART.build(view, b, data || { elements: [] }, t.id + ':' + d, sat);
+    ART.quick(view, b, t.id + ':' + d, sat);
+    if (!sat) { view.fit([{ lat: b.n, lng: b.w }, { lat: b.s, lng: b.e }], 10, 19); status(`${U.t('地图数据服务这会儿有点忙，没画出来。')} <button class="mini" id="retryArt">${U.t('再试一次')}</button>`, true); const rb = $('#retryArt'); if (rb) rb.onclick = () => showDay(d, 'art'); return; }
     view.fit([{ lat: b.n, lng: b.w }, { lat: b.s, lng: b.e }], 10, 19);
     status('');
   } catch (e) {
@@ -281,6 +291,7 @@ function placesHTML(t) {
    <div class="pt"><input aria-label="${U.t('名称')}" data-f="name" value="${esc(p.name)}"><button class="star" data-act="must" aria-pressed="${p.must}" aria-label="${U.t('标为必去')}" title="${U.t('必去')}"><svg viewBox="-12 -12 24 24"><path d="${U.STAR}" fill="${p.must ? '#ffd166' : 'none'}" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button></div>
    <div class="addr">${esc(p.address || '')}${p.approx ? ` <span class="badge">${U.t('位置可能不准，拖 pin 调整')}</span>` : ''}${!U.hasXY(p) ? ` <span class="badge">${U.t('缺坐标')}</span>` : ''}</div>
    <div class="row"><select aria-label="${U.t('分类')}" data-f="cat">${catSel(p.cat)}</select>${p.cat === 'hotel' ? `<span class="hint" style="flex:2">${U.t('每天从这里出发')}</span>` : `<select aria-label="${U.t('停留时长')}" data-f="stay">${[20, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300].map(m => `<option value="${m}"${+p.stay === m ? ' selected' : ''}>${m >= 60 ? U.t('停留 {0} 小时', m / 60) : U.t('停留 {0} 分', m)}</option>`).join('')}</select><select aria-label="${U.t('安排在哪天')}" data-f="day"><option value="0">${U.t('自动排')}</option>${Array.from({ length: t.days }, (_, i) => `<option value="${i + 1}"${+p.day === i + 1 ? ' selected' : ''}>${U.t('固定第{0}天', i + 1)}</option>`).join('')}</select>`}</div>
+   <div class="row"><label style="flex:none;margin:0">${U.t('手绘图标')}</label><select aria-label="${U.t('手绘图标')}" data-f="icon"><option value="">${U.t('自动')} · ${iconName(iconFor({ ...p, icon: '' }))}</option>${ICONS.map(k => `<option value="${k}"${p.icon === k ? ' selected' : ''}>${iconName(k)}</option>`).join('')}</select><img src="assets/b/${iconFor(p)}.webp" alt="" width="44" height="44" style="flex:none;object-fit:contain"></div>
    <textarea aria-label="${U.t('备注')}" data-f="remark" placeholder="${U.t('备注：推荐菜、想体验的项目、营业时间…')}">${esc(p.remark || '')}</textarea>
    <div class="row"><button class="mini" data-act="see">${U.t('在地图上看')}</button><button class="mini warn" data-act="del">${U.t('删除')}</button>
    <details style="flex:1 1 100%;font-size:14px"><summary style="cursor:pointer;color:var(--soft)">${U.t('坐标')}</summary><div class="row"><input type="number" step="any" aria-label="${U.t('纬度')}" data-f="lat" value="${U.hasXY(p) ? p.lat : ''}" placeholder="${U.t('纬度 lat')}"><input type="number" step="any" aria-label="${U.t('经度')}" data-f="lng" value="${U.hasXY(p) ? p.lng : ''}" placeholder="${U.t('经度 lng')}"></div></details></div></li>`; }).join('') + '</ul>';
@@ -399,6 +410,7 @@ panel.addEventListener('change', e => {
   else if (f === 'stay' || f === 'day') p[f] = +el.value;
   else if (f === 'lat' || f === 'lng') { const v = parseFloat(el.value); p[f] = Number.isFinite(v) ? v : undefined; p.approx = false; }
   else if (f === 'name') { p.name = el.value; }
+  else if (f === 'icon') { p.icon = el.value; }
   else return;
   save(); renderAll();
 });

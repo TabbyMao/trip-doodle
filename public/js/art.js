@@ -56,7 +56,7 @@ const ART = {
   /* bbox around the day's stops, padded */
   bbox(pts) {
     let s = Math.min(...pts.map(p => p.lat)), n = Math.max(...pts.map(p => p.lat)), w = Math.min(...pts.map(p => p.lng)), e = Math.max(...pts.map(p => p.lng));
-    const padLat = Math.max((n - s) * .22, .0045), padLng = Math.max((e - w) * .22, .0045 / Math.cos(s * Math.PI / 180));
+    const padLat = Math.max((n - s) * .1, .0025), padLng = Math.max((e - w) * .1, .0035 / Math.cos(s * Math.PI / 180));
     s -= padLat; n += padLat; w -= padLng; e += padLng;
     const span = U.km({ lat: s, lng: w }, { lat: n, lng: e });
     return { s, w, n, e, span };
@@ -313,6 +313,93 @@ const ART = {
     pts.sort((a, b) => a[1] - b[1]);
     return pts.map(q => fn(q[0], q[1])).join('');
   }
+};
+
+/* ---------- fast doodle map: satellite → soft cartoon blocks, no street data ---------- */
+ART.quickSat = async function (b, zRef) {
+  const zt = Math.min(18, zRef);
+  const ox = U.wx(b.w, zt), oy = U.wy(b.n, zt), BW = Math.ceil(U.wx(b.e, zt) - ox), BH = Math.ceil(U.wy(b.s, zt) - oy);
+  if (BW * BH > 6e6) return null;
+  const big = document.createElement('canvas'); big.width = BW; big.height = BH;
+  const bx = big.getContext('2d');
+  const tx0 = Math.floor(ox / 256), tx1 = Math.floor((ox + BW) / 256), ty0 = Math.floor(oy / 256), ty1 = Math.floor((oy + BH) / 256);
+  const jobs = [];
+  for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) jobs.push(new Promise(res => {
+    const im = new Image(); im.crossOrigin = 'anonymous'; const to = setTimeout(() => res(false), 12000);
+    im.onload = () => { clearTimeout(to); bx.drawImage(im, tx * 256 - ox, ty * 256 - oy); res(true); };
+    im.onerror = () => { clearTimeout(to); res(false); };
+    im.src = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${zt}/${ty}/${tx}`;
+  }));
+  const ok = (await Promise.all(jobs)).filter(Boolean).length;
+  if (ok < jobs.length * .6) return null;
+  // work at 1/3 size: big soft shapes, fast
+  const q = 3, W = Math.max(2, Math.ceil(BW / q)), H = Math.max(2, Math.ceil(BH / q));
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const cx = cv.getContext('2d', { willReadFrequently: true }); cx.imageSmoothingQuality = 'high'; cx.drawImage(big, 0, 0, W, H);
+  let img; try { img = cx.getImageData(0, 0, W, H); } catch (e) { return null; }
+  const d = img.data, n = W * H, cls = new Uint8Array(n);
+  // 0 water 1 green 2 sand 3 town-light 4 town
+  for (let i = 0, j = 0; i < n; i++, j += 4) {
+    const r = d[j], g = d[j + 1], bl = d[j + 2], l = .3 * r + .59 * g + .11 * bl;
+    cls[i] = ((bl > r + 14 && bl >= g - 4 && l < 118) || (l < 48 && bl >= r + 2 && bl >= g - 8)) ? 0
+      : (g > r + 3 && g > bl) ? 1
+      : (r > g && g > bl && r - bl > 38 && l > 120) ? 2
+      : l > 128 ? 3 : 4;
+  }
+  const smooth = (src, dst, R) => {
+    const cnt = new Uint16Array(5);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      cnt.fill(0);
+      for (let dy = -R; dy <= R; dy++) { const yy = Math.min(H - 1, Math.max(0, y + dy)) * W; for (let dx = -R; dx <= R; dx++) cnt[src[yy + Math.min(W - 1, Math.max(0, x + dx))]]++; }
+      let best = src[y * W + x], bc = cnt[best]; for (let c = 0; c < 5; c++) if (cnt[c] > bc) { bc = cnt[c]; best = c; }
+      dst[y * W + x] = best;
+    }
+  };
+  const tmp = new Uint8Array(n); smooth(cls, tmp, 2); smooth(tmp, cls, 1);
+  const PAL = [[166, 220, 242], [190, 228, 150], [247, 230, 181], [250, 243, 228], [238, 226, 206]];
+  const EDGE = [null, null, null, null, null];
+  const major = c => c <= 2 ? c : 3;
+  const trees = [], waves = [], rr = U.rng('q' + b.w + b.n);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x, c = cls[i], j = i * 4, mc = major(c);
+    const e = EDGE[c] && ((x + 1 < W && major(cls[i + 1]) !== mc) || (y + 1 < H && major(cls[i + W]) !== mc) || (x > 0 && major(cls[i - 1]) !== mc) || (y > 0 && major(cls[i - W]) !== mc));
+    const col = e ? EDGE[c] : PAL[c];
+    d[j] = col[0]; d[j + 1] = col[1]; d[j + 2] = col[2]; d[j + 3] = 255;
+    if (!e && c === 1 && rr() < .012) trees.push([x * q * (zRef === zt ? 1 : 1), y * q]);
+    if (!e && c === 0 && rr() < .004) waves.push([x * q, y * q]);
+  }
+  cx.putImageData(img, 0, 0);
+  const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+  if (!blob) return null;
+  if (this._lastUrl) URL.revokeObjectURL(this._lastUrl);
+  this._lastUrl = URL.createObjectURL(blob);
+  const k = 2 ** (zRef - zt);
+  const thin = (pts, minD, max) => { const out = []; for (const p of pts) { if (out.length >= max) break; if (out.every(o => Math.abs(o[0] - p[0]) + Math.abs(o[1] - p[1]) > minD)) out.push(p); } return out.map(p => [p[0] * k, p[1] * k]); };
+  return { url: this._lastUrl, trees: thin(trees, 26, 140), waves: thin(waves, 60, 40) };
+};
+
+ART.quick = function (view, b, seed, sat) {
+  const zRef = this.zref(view, b);
+  const ox = U.wx(b.w, zRef), oy = U.wy(b.n, zRef), bw = U.wx(b.e, zRef) - ox, bh = U.wy(b.s, zRef) - oy;
+  const f = Math.max(.6, Math.min(1.3, 2 ** (zRef - 15.5)));
+  const edge = U.wline([[0, 0], [bw, 0], [bw, bh], [0, bh], [0, 0]], 'sheet' + seed, 3 * f, 40 * f);
+  let h = `<defs><clipPath id="sheet"><path d="${edge}"/></clipPath>
+    <filter id="soft" x="-5%" y="-5%" width="110%" height="110%"><feDropShadow dx="0" dy="${4 * f}" stdDeviation="${4 * f}" flood-color="#6b5a4a" flood-opacity=".25"/></filter>
+    <g id="tr1"><ellipse cx="1" cy="1" rx="6" ry="2.2" fill="#000" opacity=".13"/><rect x="-1.1" y="-5" width="2.2" height="6" rx="1" fill="#9b6b45"/><circle cy="-9" r="7" fill="#7ccf6b" stroke="#4e9a49" stroke-width="1.2"/><circle cx="-2.4" cy="-11.4" r="2.4" fill="#a8e690"/></g>
+    <g id="tr3"><ellipse cx="1" cy="1" rx="8" ry="2.4" fill="#000" opacity=".13"/><circle cx="-4" cy="-4" r="5" fill="#9bd96f" stroke="#5c9f45" stroke-width="1.1"/><circle cx="4" cy="-4.5" r="5" fill="#9bd96f" stroke="#5c9f45" stroke-width="1.1"/><circle cy="-8" r="5.5" fill="#b5e584" stroke="#5c9f45" stroke-width="1.1"/></g>
+    <g id="tr4"><ellipse cx="1" cy="1" rx="6" ry="2.2" fill="#000" opacity=".13"/><rect x="-1.1" y="-5" width="2.2" height="6" rx="1" fill="#9b6b45"/><circle cy="-9" r="6.5" fill="#f6b7c8" stroke="#d987a0" stroke-width="1.2"/></g>
+    <path id="wv" d="M-9,0q2.25-3.2 4.5,0t4.5,0 4.5,0 4.5,0" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+    <filter id="wash" x="0" y="0" width="100%" height="100%"><feGaussianBlur stdDeviation="${(1.6 * 2 ** (zRef - Math.min(18, zRef))).toFixed(1)}"/><feComponentTransfer><feFuncA type="discrete" tableValues="1"/></feComponentTransfer></filter></defs>`;
+  h += `<rect x="${-bw}" y="${-bh}" width="${bw * 3}" height="${bh * 3}" fill="#f3efe2"/><path d="${edge}" fill="#f6eedd" filter="url(#soft)"/><g clip-path="url(#sheet)">`;
+  if (sat) {
+    h += `<image href="${sat.url}" x="0" y="0" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" preserveAspectRatio="none" filter="url(#wash)"/>`;
+    const r = U.rng(seed), kinds = ['tr1', 'tr3', 'tr1', 'tr4'];
+    h += sat.waves.map(([x, y]) => `<use href="#wv" transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${(f * 1.1).toFixed(2)})"/>`).join('');
+    h += sat.trees.sort((a, c) => a[1] - c[1]).map(([x, y]) => `<use href="#${kinds[Math.floor(r() * 4)]}" transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) scale(${(f * (.9 + r() * .4)).toFixed(2)})"/>`).join('');
+  }
+  h += `</g><path d="${edge}" fill="none" stroke="#2b2225" stroke-width="${2.4 * f}" stroke-linejoin="round"/>`;
+  view.artG.innerHTML = h;
+  view.art = { zRef, ox, oy, zMin: zRef - 1.5, zMax: Math.min(19, zRef + 2), b };
 };
 
 /* little illustrated landmarks for stops (screen space, base at 0,0) */
